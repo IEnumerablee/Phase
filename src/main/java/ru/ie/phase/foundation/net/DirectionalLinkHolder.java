@@ -1,10 +1,5 @@
 package ru.ie.phase.foundation.net;
 
-import net.minecraft.core.Direction;
-import org.antlr.v4.codegen.model.SrcOp;
-import ru.ie.phase.Phase;
-import ru.ie.phase.utils.Utils;
-
 import javax.annotation.Nullable;
 import java.io.Serializable;
 import java.util.HashMap;
@@ -19,28 +14,24 @@ public class DirectionalLinkHolder implements Serializable {
         initLinks();
     }
 
-    public void addInterface(NetNode sideInterface, ConnectDirection... directions){
-        Utils.checkElement(sideInterface);
-        for(ConnectDirection direction : directions)
-            links.get(direction).sideInterface = sideInterface;
-    }
-
     public void changeLink(ConnectDirection dir, LinkType linkType, @Nullable UUID id)
     {
-        Phase.LOGGER.debug("d - %s lt - %s ID: %s".formatted(dir, linkType, id));
         LinkEntry entry = links.get(dir);
+        if(entry == null) return;
+
         entry.linkType = linkType;
+        entry.linkId = id;
     }
 
     public void disconnect(UUID id)
     {
-        LinkEntry entry = links.values().stream()
-                .filter(linkEntry -> linkEntry.linkId != null)
-                .filter(linkEntry -> linkEntry.linkId.equals(id))
-                .findFirst()
-                .orElseThrow();
-        entry.linkType = LinkType.NONE;
-        entry.linkId = null;
+        for(LinkEntry entry : links.values()){
+            if(entry.linkId != null && entry.linkId.equals(id)){
+                entry.linkType = LinkType.NONE;
+                entry.linkId = null;
+                return;
+            }
+        }
     }
 
     public ConnectDirection getDirection(UUID id)
@@ -72,7 +63,6 @@ public class DirectionalLinkHolder implements Serializable {
         }
 
         @Nullable UUID linkId;
-        @Nullable NetNode sideInterface;
         LinkType linkType;
 
     }

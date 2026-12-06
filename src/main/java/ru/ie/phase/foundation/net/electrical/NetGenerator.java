@@ -16,4 +16,8 @@ public interface NetGenerator extends NetNode {
 
     float getNominalVoltage();
 
+    float getAmperage();
+
+    float getVoltage();
+
 }

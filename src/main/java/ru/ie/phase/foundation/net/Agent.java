@@ -3,7 +3,7 @@ package ru.ie.phase.foundation.net;
 import java.util.List;
 import java.util.UUID;
 
-public interface Agent extends NetIndexed {
+public interface Agent extends NetPort {
 
     void createLink(UUID id, ConnectDirection dir, LinkType linkType);
 

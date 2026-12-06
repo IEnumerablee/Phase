@@ -6,4 +6,8 @@ public interface NetConsumer extends NetNode {
 
     void updateVoltage(float voltage);
 
+    float getAmperage();
+
+    float getVoltage();
+
 }

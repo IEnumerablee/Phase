@@ -8,6 +8,7 @@ import ru.ie.phase.Phase;
 import ru.ie.phase.content.blocks.generic.IndexedBlockEntity;
 import ru.ie.phase.declaration.BlockEntities;
 import ru.ie.phase.foundation.net.*;
+import ru.ie.phase.foundation.net.electrical.CableAgent;
 import ru.ie.phase.utils.Utils;
 
 import java.io.IOException;
@@ -16,12 +17,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public class CableEntity extends IndexedBlockEntity implements ICable{
+@NetElement(netTypeId = "electrical")
+public class CableEntity extends IndexedBlockEntity implements CableAgent {
 
     private float loss;
     private Map<UUID, Float> lossmap = new HashMap<>();
 
-    private DirectionalLinkHolder linkHolder;
+    private DirectionalLinkHolder linkHolder = new DirectionalLinkHolder();
 
     public CableEntity(BlockEntityType<CableEntity> blockEntityType, BlockPos pos, BlockState state) {
         super(blockEntityType, pos, state);
@@ -50,13 +52,9 @@ public class CableEntity extends IndexedBlockEntity implements ICable{
         super.saveAdditional(nbt);
         nbt.putFloat("loss", loss);
 
-        byte[] netdata;
-
         try {
-
-            netdata = Utils.writeToByteArray(lossmap, linkHolder);
+            byte[] netdata = Utils.writeToByteArray(lossmap, linkHolder);
             nbt.putByteArray("netdata", netdata);
-
         } catch (IOException e) {
             BlockPos pos = getBlockPos();
             Phase.LOGGER.error("Failed to save netdata for block %s %s %s)".formatted(pos.getX(), pos.getY(), pos.getZ()));
@@ -70,7 +68,13 @@ public class CableEntity extends IndexedBlockEntity implements ICable{
         super.load(nbt);
         loss = nbt.getFloat("loss");
 
+        lossmap = new HashMap<>();
+        linkHolder = new DirectionalLinkHolder();
+
+        if(!nbt.contains("netdata")) return;
+
         byte[] byteNetdata = nbt.getByteArray("netdata");
+        if(byteNetdata.length == 0) return;
 
         try {
             Object[] netdata = Utils.readByteArray(byteNetdata);
@@ -78,10 +82,14 @@ public class CableEntity extends IndexedBlockEntity implements ICable{
             lossmap = (Map<UUID, Float>) netdata[0];
             linkHolder = (DirectionalLinkHolder) netdata[1];
 
+            if(lossmap == null) lossmap = new HashMap<>();
+            if(linkHolder == null) linkHolder = new DirectionalLinkHolder();
+
         } catch (IOException | ClassNotFoundException | IndexOutOfBoundsException | ClassCastException e) {
             BlockPos pos = getBlockPos();
             Phase.LOGGER.error("Failed to load netdata for block %s %s %s)".formatted(pos.getX(), pos.getY(), pos.getZ()));
-            throw new RuntimeException(e);
+            lossmap = new HashMap<>();
+            linkHolder = new DirectionalLinkHolder();
         }
     }
 
@@ -101,7 +109,7 @@ public class CableEntity extends IndexedBlockEntity implements ICable{
 
     @Override
     public List<UUID> links() {
-        return linkHolder.getLinks(LinkType.CABLE);
+        return linkHolder.getLinks(LinkType.AGENT);
     }
 
     @Override
@@ -111,11 +119,11 @@ public class CableEntity extends IndexedBlockEntity implements ICable{
 
     @Override
     protected void createId() {
-        id = ElectricalNetSpace.createCable(this);
+        id = Phase.electrical(level).createAgent(this);
     }
 
     @Override
     protected void registerId() {
-        ElectricalNetSpace.addCable(id, this);
+        Phase.electrical(level).addAgent(id, this);
     }
 }
