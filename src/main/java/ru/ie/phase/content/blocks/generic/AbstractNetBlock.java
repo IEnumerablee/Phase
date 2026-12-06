@@ -7,7 +7,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import ru.ie.phase.foundation.net.ConnectDirection;
-import ru.ie.phase.foundation.net.NetIndexed;
+import ru.ie.phase.foundation.net.NetPort;
+import ru.ie.phase.foundation.net.NetPortHost;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 public abstract class AbstractNetBlock extends Block {
 
@@ -15,14 +20,23 @@ public abstract class AbstractNetBlock extends Block {
         super(properties);
     }
 
-
-
     @Override
     public void onRemove(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull BlockState state2, boolean p_60519_)
     {
         if(!level.isClientSide() && state2.isAir()) {
-            NetIndexed me = (NetIndexed) level.getBlockEntity(pos);
-            remove(me);
+            BlockEntity blockEntity = level.getBlockEntity(pos);
+
+            if(blockEntity instanceof NetPortHost host) {
+                Set<UUID> removed = new HashSet<>();
+                for(ConnectDirection dir : ConnectDirection.values()) {
+                    NetPort port = host.getPort(dir);
+                    if(port == null || port.getId() == null) continue;
+                    if(removed.add(port.getId())) remove(level, port);
+                }
+            } else {
+                NetPort me = NetGraphRebuilder.resolvePort(blockEntity, null);
+                if(me != null && me.getId() != null) remove(level, me);
+            }
         }
         super.onRemove(state, level, pos, state2, p_60519_);
     }
@@ -33,19 +47,19 @@ public abstract class AbstractNetBlock extends Block {
         super.neighborChanged(state, level, thisPos, block, neighborPos, p_60514_);
 
         if(!level.isClientSide()) {
-            BlockEntity me = level.getBlockEntity(thisPos);
-            BlockEntity neighbor = level.getBlockEntity(neighborPos);
+            ConnectDirection dir = ConnectDirections.getDir(thisPos, neighborPos);
 
-            if(me instanceof NetIndexed && neighbor instanceof NetIndexed) {
-              
-                ConnectDirection dir = ConnectDirection.getDir(thisPos, neighborPos);
+            NetPort me = NetGraphRebuilder.resolvePort(level.getBlockEntity(thisPos), dir);
+            NetPort neighbor = NetGraphRebuilder.resolvePort(level.getBlockEntity(neighborPos), dir.invert());
 
-                connect((NetIndexed) neighbor, (NetIndexed) me, dir);
-            }
+            // Порт мог ещё не получить id: его собственный onLoad досоединит.
+            if(me != null && neighbor != null && me.getId() != null && neighbor.getId() != null
+                    && !me.getId().equals(neighbor.getId()))
+                connect(level, neighbor, me, dir);
         }
     }
 
-    protected abstract void connect(NetIndexed neighbor, NetIndexed me, ConnectDirection dir);
+    protected abstract void connect(Level level, NetPort neighbor, NetPort me, ConnectDirection dir);
 
-    protected abstract void remove(NetIndexed me);
+    protected abstract void remove(Level level, NetPort me);
 }

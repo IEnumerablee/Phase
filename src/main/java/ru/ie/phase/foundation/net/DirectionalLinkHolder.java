@@ -1,7 +1,5 @@
 package ru.ie.phase.foundation.net;
 
-import ru.ie.phase.Phase;
-
 import javax.annotation.Nullable;
 import java.io.Serializable;
 import java.util.HashMap;
@@ -18,28 +16,29 @@ public class DirectionalLinkHolder implements Serializable {
 
     public void changeLink(ConnectDirection dir, LinkType linkType, @Nullable UUID id)
     {
-        Phase.LOGGER.debug("d - %s lt - %s ID: %s".formatted(dir, linkType, id));
         LinkEntry entry = links.get(dir);
+        if(entry == null) return;
+
         entry.linkType = linkType;
-        entry.id = id;
+        entry.linkId = id;
     }
 
     public void disconnect(UUID id)
     {
-        LinkEntry entry = links.values().stream()
-                .filter(linkEntry -> linkEntry.id != null)
-                .filter(linkEntry -> linkEntry.id.equals(id))
-                .findFirst()
-                .orElseThrow();
-        entry.linkType = LinkType.NONE;
-        entry.id = null;
+        for(LinkEntry entry : links.values()){
+            if(entry.linkId != null && entry.linkId.equals(id)){
+                entry.linkType = LinkType.NONE;
+                entry.linkId = null;
+                return;
+            }
+        }
     }
 
     public ConnectDirection getDirection(UUID id)
     {
         for(ConnectDirection dir : ConnectDirection.values()){
             LinkEntry entry = links.get(dir);
-            if(entry.id != null && entry.id.equals(id)) return dir;
+            if(entry.linkId != null && entry.linkId.equals(id)) return dir;
         }
         throw new IllegalArgumentException("id not found");
     }
@@ -48,7 +47,7 @@ public class DirectionalLinkHolder implements Serializable {
     {
         return links.values().stream()
                 .filter(linkEntry -> linkEntry.linkType == linkType)
-                .map(linkEntry -> linkEntry.id)
+                .map(linkEntry -> linkEntry.linkId)
                 .toList();
     }
 
@@ -63,7 +62,8 @@ public class DirectionalLinkHolder implements Serializable {
             linkType = LinkType.NONE;
         }
 
-        @Nullable UUID id;
+        @Nullable UUID linkId;
         LinkType linkType;
+
     }
 }

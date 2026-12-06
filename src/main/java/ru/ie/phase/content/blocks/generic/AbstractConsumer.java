@@ -1,13 +1,15 @@
 package ru.ie.phase.content.blocks.generic;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.ie.phase.Phase;
-import ru.ie.phase.foundation.net.ElectricalNetSpace;
-import ru.ie.phase.foundation.net.NetConsumer;
-import ru.ie.phase.foundation.net.VoltageLevel;
+import ru.ie.phase.foundation.net.NetElement;
+import ru.ie.phase.foundation.net.electrical.NetConsumer;
+import ru.ie.phase.foundation.net.electrical.VoltageLevel;
 
+@NetElement(netTypeId = "electrical")
 public abstract class AbstractConsumer extends IndexedBlockEntity implements NetConsumer {
 
     private float amperage;
@@ -52,7 +54,7 @@ public abstract class AbstractConsumer extends IndexedBlockEntity implements Net
 
     protected final void updateAmperage(float amperage){
         this.amperage = amperage;
-        ElectricalNetSpace.updatePowerStatement(id);
+        Phase.electrical(level).updatePowerStatement(id);
     }
 
     protected final float amperage(){
@@ -60,14 +62,31 @@ public abstract class AbstractConsumer extends IndexedBlockEntity implements Net
     }
 
     @Override
+    protected void saveAdditional(CompoundTag nbt) {
+        super.saveAdditional(nbt);
+
+        // voltage — параметр блока из intStates, в NBT не сохраняется.
+        nbt.putFloat("amperage", amperage);
+    }
+
+    @Override
+    public void load(CompoundTag nbt) {
+        super.load(nbt);
+
+        // Если поля нет или оно битое, остаётся default из intStates.
+        if(nbt.contains("amperage", 99))
+            amperage = nbt.getFloat("amperage");
+    }
+
+    @Override
     protected void createId()
     {
-        id = ElectricalNetSpace.createNode(this);
+        id = Phase.electrical(level).createNode(this);
     }
 
     @Override
     protected void registerId() {
-        ElectricalNetSpace.addNode(id, this);
+        Phase.electrical(level).addNode(id, this);
     }
 
 }

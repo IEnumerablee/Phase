@@ -24,8 +24,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import ru.ie.phase.Phase;
 import ru.ie.phase.content.blocks.generic.AbstractNetBlock;
 import ru.ie.phase.foundation.net.*;
+import ru.ie.phase.foundation.net.electrical.CableAgent;
 import ru.ie.phase.foundation.shapes.NeighborType;
 import ru.ie.phase.foundation.shapes.ShapeMapper;
 import ru.ie.phase.foundation.shapes.ShapeProvidersRegistry;
@@ -66,7 +68,7 @@ public class Cable extends AbstractNetBlock implements EntityBlock {
         InteractionResult result = super.use(p_60503_, level, pos, player, p_60507_, p_60508_);
         if(level.isClientSide) return  result;
 
-        ICable cable = (ICable) level.getBlockEntity(pos);
+        CableAgent cable = (CableAgent) level.getBlockEntity(pos);
 
         BlockState state = level.getBlockState(pos);
 
@@ -114,16 +116,16 @@ public class Cable extends AbstractNetBlock implements EntityBlock {
     }
 
     @Override
-    protected void connect(NetIndexed neighbor, NetIndexed me, ConnectDirection dir) {
-        if(neighbor instanceof ICable)
-            ElectricalNetSpace.connectCable2Cable(me.getId(), neighbor.getId(), dir);
+    protected void connect(Level level, NetPort neighbor, NetPort me, ConnectDirection dir) {
+        if(neighbor instanceof CableAgent)
+            Phase.electrical(level).connectAgent2Agent(me.getId(), neighbor.getId(), dir);
         else if(neighbor instanceof NetNode)
-            ElectricalNetSpace.connectCable2Node(me.getId(), neighbor.getId(), dir);
+            Phase.electrical(level).connectAgent2Node(me.getId(), neighbor.getId(), dir);
     }
 
     @Override
-    protected void remove(NetIndexed me) {
-            ElectricalNetSpace.removeCable(me.getId());
+    protected void remove(Level level, NetPort me) {
+        Phase.electrical(level).removeAgent(me.getId());
     }
 
     private NeighborType getNeighborType(LevelAccessor level, BlockPos thisPos, Direction dir) {

@@ -4,14 +4,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import ru.ie.phase.foundation.net.ElectricalNetSpace;
-import ru.ie.phase.foundation.net.NetGenerator;
-import ru.ie.phase.foundation.net.VoltageLevel;
+import ru.ie.phase.Phase;
+import ru.ie.phase.foundation.net.NetElement;
+import ru.ie.phase.foundation.net.electrical.NetGenerator;
+import ru.ie.phase.foundation.net.electrical.VoltageLevel;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+@NetElement(netTypeId = "electrical")
 public abstract class AbstractGenerator extends IndexedBlockEntity implements NetGenerator {
 
     protected float amperage;
@@ -41,7 +43,8 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
         if(usedPower > voltage.getVoltage() * amperage)
             drop = (usedPower - voltage.getVoltage() * amperage) / amperage;
 
-        consumerStatements.keySet().forEach(ElectricalNetSpace::updateConsumerVoltage);
+        if(level != null)
+            consumerStatements.keySet().forEach(consumerId -> Phase.electrical(level).updateConsumerVoltage(consumerId));
     }
 
     @Override
@@ -58,7 +61,8 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
 
     @Override
     public void flushConsumers() {
-        consumerStatements.keySet().forEach(ElectricalNetSpace::updatePowerStatement);
+        if(level != null)
+            consumerStatements.keySet().forEach(consumerId -> Phase.electrical(level).updatePowerStatement(consumerId));
     }
 
     @Override
@@ -109,11 +113,11 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
     @Override
     protected void createId()
     {
-        id = ElectricalNetSpace.createNode(this);
+        id = Phase.electrical(level).createNode(this);
     }
 
     @Override
     protected void registerId() {
-        ElectricalNetSpace.addNode(id, this);
+        Phase.electrical(level).addNode(id, this);
     }
 }

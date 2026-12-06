@@ -23,6 +23,8 @@ public abstract class IndexedBlockEntity extends BlockEntity {
                 createId();
             else
                 registerId();
+
+            NetGraphRebuilder.rebuild(this);
         }
     }
 
@@ -30,14 +32,18 @@ public abstract class IndexedBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag nbt)
     {
         super.saveAdditional(nbt);
-        nbt.putUUID("netid", id);
+        if(id != null)
+            nbt.putUUID("netid", id);
     }
 
     @Override
     public void load(CompoundTag nbt)
     {
         super.load(nbt);
-        id = nbt.getUUID("netid");
+
+        // Отсутствующий или битый netid не должен ронять загрузку:
+        // сущность получит новый id в onLoad.
+        id = nbt.hasUUID("netid") ? nbt.getUUID("netid") : null;
     }
 
     public final UUID getId(){
