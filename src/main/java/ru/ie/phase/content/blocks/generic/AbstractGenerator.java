@@ -9,7 +9,9 @@ import ru.ie.phase.foundation.net.NetElement;
 import ru.ie.phase.foundation.net.electrical.NetGenerator;
 import ru.ie.phase.foundation.net.electrical.VoltageLevel;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -61,8 +63,16 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
 
     @Override
     public void flushConsumers() {
+        // D1: снимаем генератор. Сначала запоминаем потребителей, затем
+        // очищаем заявки и пересчитываем собственное состояние. Только после
+        // этого просим пространство пересчитать потребителей: они должны
+        // найти оставшихся генераторов, а не этого.
+        List<UUID> consumers = new ArrayList<>(consumerStatements.keySet());
+        consumerStatements.clear();
+        updatePowerStatement();
+
         if(level != null)
-            consumerStatements.keySet().forEach(consumerId -> Phase.electrical(level).updatePowerStatement(consumerId));
+            consumers.forEach(consumerId -> Phase.electrical(level).updatePowerStatement(consumerId));
     }
 
     @Override

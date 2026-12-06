@@ -96,6 +96,15 @@ public class ElectricalNetSpace extends AbstractNetSpace<CableAgent> {
                 remapLosses(generatorId);
         }
 
+        // D1: генераторы остаются в сети, поэтому их заявки надо
+        // согласовать с новой топологией. flushConsumers очищает старые
+        // заявки и просит всех бывших потребителей пересчитаться; кто
+        // больше не достижим, заявку не восстановит.
+        for(UUID generatorId : generators){
+            if(nodes.get(generatorId) instanceof NetGenerator generator)
+                generator.flushConsumers();
+        }
+
         agents.remove(id);
 
         LOGGER.log(System.Logger.Level.DEBUG, "removed c %s".formatted(id));
