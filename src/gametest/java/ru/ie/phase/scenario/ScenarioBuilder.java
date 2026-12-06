@@ -98,6 +98,11 @@ public final class ScenarioBuilder {
         return this;
     }
 
+    public ScenarioBuilder repeatOnLoad(String name) {
+        steps.add(new ScenarioStep.RepeatOnLoad(requirePosition(name)));
+        return this;
+    }
+
     public ScenarioBuilder roundTripNbt(String name) {
         steps.add(new ScenarioStep.RoundTripNbt(requirePosition(name)));
         return this;
@@ -145,6 +150,11 @@ public final class ScenarioBuilder {
 
     public ScenarioBuilder expectLossmapEmpty(String cable) {
         expectations.add(ScenarioExpectation.lossmapEmpty(requireCable(cable)));
+        return this;
+    }
+
+    public ScenarioBuilder expectLossmapSize(String cable, int expected) {
+        expectations.add(ScenarioExpectation.lossmapSize(requireCable(cable), expected));
         return this;
     }
 
@@ -245,6 +255,19 @@ public final class ScenarioBuilder {
         requirePosition(generator);
         requirePosition(consumer);
         expectations.add(ScenarioExpectation.storedPowerAtLeast(generator, consumer, minimum));
+        return this;
+    }
+
+    public ScenarioBuilder expectStoredPower(String generator, String consumer,
+                                             float value, float tolerance) {
+        requirePosition(generator);
+        requirePosition(consumer);
+        expectations.add(ScenarioExpectation.storedPower(generator, consumer, value, tolerance));
+        return this;
+    }
+
+    public ScenarioBuilder expectWarningsContain(String... fragments) {
+        expectations.add(ScenarioExpectation.warningsContain(fragments));
         return this;
     }
 

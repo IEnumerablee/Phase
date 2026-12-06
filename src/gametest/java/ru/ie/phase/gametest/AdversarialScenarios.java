@@ -321,17 +321,19 @@ public final class AdversarialScenarios {
                 .place("generator", BlockKind.GENERATOR, ScenarioPos.pos(0, 0, 0))
                 .place("cable", BlockKind.COPPER_CABLE, ScenarioPos.pos(1, 0, 0))
                 .place("consumer", BlockKind.CONSUMER, ScenarioPos.pos(2, 0, 0))
+                // Изолированный генератор — только для WARN про битый netid.
+                .place("probe", BlockKind.GENERATOR, ScenarioPos.pos(0, 0, 4))
                 .settle(2)
                 .captureIds()
                 .corruptNbt("cable")
                 .corruptNbt("consumer")
+                .corruptNbt("probe")
                 .settle(1)
-                // Ограничение: строка лога о повреждённом NBT пока не
-                // проверяется — production её не пишет. Оракул ниже
-                // фиксирует состояние: блок и id живы, сеть отключена.
+                // Проверяются WARN-фрагменты, а не полный формат строк.
                 // Блок не исчез, id сохранён.
                 .expectBlockPresent("cable")
                 .expectBlockPresent("consumer")
+                .expectBlockPresent("probe")
                 .expectIdEqualsCaptured("cable")
                 .expectIdEqualsCaptured("consumer")
                 // Сеть этого кабеля отключена: старые связи не доверяются.
@@ -342,6 +344,9 @@ public final class AdversarialScenarios {
                 .expectAmperage("consumer", 5f, 0.001f)
                 .expectFinite("cable")
                 .expectFinite("consumer")
+                // WARN-фрагменты: netid (probe), loss+legacy (cable),
+                // amperage (consumer).
+                .expectWarningsContain("netid", "loss", "amperage", "legacy")
                 .build();
 
         ScenarioRunner.run(scenario, new McTestWorld(helper));
@@ -419,6 +424,63 @@ public final class AdversarialScenarios {
                 .settle(2)
                 .expectDropAbove("generator", 0f)
                 .expectActualVoltageBelow("consumer", 220f)
+                .expectFinite("generator")
+                .expectFinite("cable")
+                .expectFinite("consumer")
+                .expectNoNaN("cable")
+                .build();
+
+        ScenarioRunner.run(scenario, new McTestWorld(helper));
+    }
+
+    // ---------------------------------------------------------------- D9
+
+    /**
+     * D9: кабель прошёл onLoad/rebuild раньше генератора. Узел ещё не
+     * зарегистрирован в пространстве, но joint уже создан; собственный
+     * onLoad генератора обязан довести remapLosses.
+     *
+     * <p>Обратный порядок получается через reloadOutOfOrder: сценарий
+     * размещён как generator, cable, consumer, а onLoad идёт в обратном
+     * порядке — consumer, cable, generator.</p>
+     */
+    @GameTest(template = "empty_network", timeoutTicks = TIMEOUT, batch = "phase_adversarial")
+    public static void d9ReverseLoadRemapsLosses(GameTestHelper helper) {
+        Scenario scenario = Scenario.named("D9_reverse_load_remaps_losses")
+                .tag("adversarial")
+                .tag("electrical")
+                .tag("d9")
+                .place("generator", BlockKind.GENERATOR, ScenarioPos.pos(0, 0, 0))
+                .place("cable", BlockKind.COPPER_CABLE, ScenarioPos.pos(1, 0, 0))
+                .place("consumer", BlockKind.CONSUMER, ScenarioPos.pos(2, 0, 0))
+                .settle(2)
+                // cable.onLoad раньше generator.onLoad
+                .reloadOutOfOrder()
+                .settle(3)
+                // Расчёт должен быть завершён генератором.
+                .expectLossmapSize("cable", 1)
+                .expectLossEquals("cable", "generator", 0.05f, 0.001f)
+                .expectVoltageAbove("cable", 1f)
+                // Запрос потребителя: 5 A * (220 - 0.05) = 1099.75 W.
+                .expectStoredPower("generator", "consumer", 1099.75f, 0.5f)
+                .expectFinite("generator")
+                .expectFinite("cable")
+                .expectFinite("consumer")
+                .expectNoNaN("cable")
+                // Идемпотентность: повторный onLoad/connect ничего не плодит.
+                .captureTopology()
+                .repeatOnLoad("generator")
+                .repeatOnLoad("cable")
+                .connect("cable", "generator")
+                .connect("cable", "consumer")
+                .settle(2)
+                .expectTopologyUnchanged()
+                .expectAgentLinkCount("cable", 0)
+                .expectNodeLinkCount("cable", 2)
+                .expectLossmapSize("cable", 1)
+                .expectLossEquals("cable", "generator", 0.05f, 0.001f)
+                .expectVoltageAbove("cable", 1f)
+                .expectStoredPower("generator", "consumer", 1099.75f, 0.5f)
                 .expectFinite("generator")
                 .expectFinite("cable")
                 .expectFinite("consumer")

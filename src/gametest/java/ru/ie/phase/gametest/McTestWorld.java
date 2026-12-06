@@ -47,6 +47,7 @@ public final class McTestWorld implements TestWorld {
 
     private final GameTestHelper helper;
     private final Map<ScenarioPos, BlockEntity> known = new LinkedHashMap<>();
+    private final List<String> warnings = new ArrayList<>();
 
     public McTestWorld(GameTestHelper helper) {
         this.helper = helper;
@@ -367,6 +368,16 @@ public final class McTestWorld implements TestWorld {
     }
 
     @Override
+    public void repeatOnLoad(ScenarioPos pos) {
+        requireLive(pos).onLoad();
+    }
+
+    @Override
+    public List<String> warnings() {
+        return List.copyOf(warnings);
+    }
+
+    @Override
     public void roundTripNbt(ScenarioPos pos) {
         BlockEntity entity = requireLive(pos);
         CompoundTag tag = entity.saveWithoutMetadata();
@@ -391,18 +402,22 @@ public final class McTestWorld implements TestWorld {
         CompoundTag tag = entity.saveWithoutMetadata();
 
         if (entity instanceof CableAgent) {
-            // Старый формат связей: Java-сериализация, давно не читается.
+            // Битый loss и старый формат связей (Java-сериализация).
+            tag.putString("loss", "corrupt");
             tag.putByteArray("links", new byte[]{1, 2, 3});
             tag.putByteArray("lossmap", new byte[]{4, 5, 6});
         } else if (entity instanceof NetConsumer) {
             // Битый тип: float-поле заменено строкой.
             tag.putString("amperage", "corrupt");
         } else if (entity instanceof NetGenerator) {
-            tag.putString("drop", "corrupt");
-            tag.putString("usedpower", "corrupt");
+            // Битый id: сущность получит новый id при onLoad.
+            tag.putString("netid", "corrupt");
         }
 
-        entity.load(tag);
+        try (WarnCapture capture = WarnCapture.start()) {
+            entity.load(tag);
+            warnings.addAll(capture.messages());
+        }
     }
 
     @Override
