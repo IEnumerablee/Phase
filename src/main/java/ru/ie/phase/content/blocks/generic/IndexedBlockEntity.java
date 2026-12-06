@@ -28,6 +28,18 @@ public abstract class IndexedBlockEntity extends BlockEntity {
         }
     }
 
+    /**
+     * D2: при выгрузке чанка сущность уходит из пространства сети.
+     * Блок при этом не удаляется: id остаётся в NBT, а на загрузке
+     * {@link #onLoad()} зарегистрирует его снова и пересоберёт граф.
+     */
+    @Override
+    public void onChunkUnloaded() {
+        if(level != null && !level.isClientSide)
+            NetGraphRebuilder.detach(this);
+        super.onChunkUnloaded();
+    }
+
     @Override
     protected void saveAdditional(CompoundTag nbt)
     {

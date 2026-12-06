@@ -5,6 +5,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 import ru.ie.phase.Phase;
+import ru.ie.phase.foundation.net.Agent;
 import ru.ie.phase.foundation.net.ConnectDirection;
 import ru.ie.phase.foundation.net.NetNode;
 import ru.ie.phase.foundation.net.NetPort;
@@ -12,6 +13,8 @@ import ru.ie.phase.foundation.net.NetPortHost;
 import ru.ie.phase.foundation.net.electrical.CableAgent;
 import ru.ie.phase.foundation.net.electrical.ElectricalNetSpace;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -55,6 +58,47 @@ public final class NetGraphRebuilder {
 
             connect(space, me, neighbor, dir);
         }
+    }
+
+    /**
+     * Убрать порты сущности из пространства при выгрузке чанка (D2).
+     *
+     * <p>Вызывается из {@code BlockEntity#onChunkUnloaded()}, а не из
+     * {@code setRemoved()}: последний срабатывает и при удалении блока, где
+     * очистку уже делает {@code AbstractNetBlock#onRemove}. Связи и заявки
+     * удаляются тем же кодом, что и при удалении блока; на загрузке граф
+     * пересоберётся через {@link #rebuild(BlockEntity)}.</p>
+     */
+    public static void detach(BlockEntity self) {
+        if (self == null) return;
+
+        Level level = self.getLevel();
+        if (level == null || level.isClientSide) return;
+
+        // Не создаём пространство заново: при остановке сервера реестр уже
+        // может быть пуст.
+        ElectricalNetSpace space = Phase.electricalIfPresent(level);
+        if (space == null) return;
+
+        if (self instanceof NetPortHost host) {
+            Set<UUID> removed = new HashSet<>();
+            for (ConnectDirection dir : ConnectDirection.values()) {
+                NetPort port = host.getPort(dir);
+                if (port == null || port.getId() == null) continue;
+                if (removed.add(port.getId())) detachPort(space, port);
+            }
+            return;
+        }
+
+        NetPort port = resolvePort(self, null);
+        if (port != null) detachPort(space, port);
+    }
+
+    private static void detachPort(ElectricalNetSpace space, NetPort port) {
+        if (port.getId() == null) return;
+
+        if (port instanceof Agent) space.removeAgent(port.getId());
+        else if (port instanceof NetNode) space.removeNode(port.getId());
     }
 
     /**
