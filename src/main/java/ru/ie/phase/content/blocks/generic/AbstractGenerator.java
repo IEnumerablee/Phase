@@ -1,7 +1,6 @@
 package ru.ie.phase.content.blocks.generic;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.ie.phase.Phase;
@@ -117,19 +116,8 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
         return usedPower;
     }
 
-    @Override
-    protected void saveAdditional(CompoundTag nbt) {
-        super.saveAdditional(nbt);
-        nbt.putFloat("drop", drop);
-        nbt.putFloat("usedpower", usedPower);
-    }
-
-    @Override
-    public void load(CompoundTag nbt) {
-        super.load(nbt);
-        drop = nbt.getFloat("drop");
-        usedPower = nbt.getFloat("usedpower");
-    }
+    // D7: drop/usedPower — вычисляемые значения. В NBT их не пишем,
+    // после загрузки они восстанавливаются из сети.
 
     @Override
     protected void createId()
