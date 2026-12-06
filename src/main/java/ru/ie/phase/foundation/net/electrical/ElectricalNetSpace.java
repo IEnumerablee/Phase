@@ -48,13 +48,35 @@ public class ElectricalNetSpace extends AbstractNetSpace<CableAgent> {
     @Override
     public void connectAgent2Node(UUID agentId, UUID nodeId, ConnectDirection dir)
     {
-        // D4: модель однопортовая. Второй кабель к тому же узлу
-        // игнорируется с записью в лог; полноценное решение — мультипорт (T-004).
         UUID existingAgentId = nodeJoints.get(nodeId);
+
         if(existingAgentId != null) {
-            LOGGER.log(System.Logger.Level.DEBUG,
-                    "node %s already jointed to %s; ignoring agent %s (single-port model)"
-                            .formatted(nodeId, existingAgentId, agentId));
+            // D4: модель однопортовая. Другой кабель к тому же узлу
+            // игнорируется с записью в лог; решение — мультипорт (T-004).
+            if(!existingAgentId.equals(agentId)) {
+                LOGGER.log(System.Logger.Level.DEBUG,
+                        "node %s already jointed to %s; ignoring agent %s (single-port model)"
+                                .formatted(nodeId, existingAgentId, agentId));
+                return;
+            }
+
+            // D9: joint уже создан этим же кабелем, но при обратном
+            // порядке onLoad узел мог быть ещё не зарегистрирован.
+            // Его собственный onLoad приходит позже и должен довести
+            // расчёт. Повторный вызов после этого идемпотентен.
+            NetNode node = nodes.get(nodeId);
+            if(node == null) return;
+
+            CableAgent jointedCable = agents.get(agentId);
+            if(jointedCable == null) return;
+
+            if(node instanceof NetGenerator) {
+                if(!jointedCable.lossmap().containsKey(nodeId))
+                    remapLosses(nodeId, agentId);
+            } else if(node instanceof NetConsumer) {
+                updatePowerStatement(nodeId);
+            }
+
             return;
         }
 
