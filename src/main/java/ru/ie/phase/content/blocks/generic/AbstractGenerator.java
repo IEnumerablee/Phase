@@ -40,10 +40,21 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
         drop = 0;
         usedPower = 0;
 
-        for(float p : consumerStatements.values()) usedPower += p;
+        // D6: суммарная заявка не должна быть NaN/бесконечной.
+        for(float p : consumerStatements.values()) {
+            if(Float.isFinite(p) && p > 0f) usedPower += p;
+        }
+        if(!Float.isFinite(usedPower)) usedPower = 0f;
 
-        if(usedPower > voltage.getVoltage() * amperage)
-            drop = (usedPower - voltage.getVoltage() * amperage) / amperage;
+        float nominalVoltage = voltage != null ? voltage.getVoltage() : 0f;
+        float capacity = nominalVoltage * amperage;
+
+        // D6: при нулевом (или некорректном) токе падения не считаем,
+        // иначе получаем Infinity/NaN.
+        if(amperage > 0f && Float.isFinite(capacity) && usedPower > capacity) {
+            drop = (usedPower - capacity) / amperage;
+            if(!Float.isFinite(drop) || drop < 0f) drop = 0f;
+        }
 
         if(level != null)
             consumerStatements.keySet().forEach(consumerId -> Phase.electrical(level).updateConsumerVoltage(consumerId));
