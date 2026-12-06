@@ -1,7 +1,6 @@
 package ru.ie.phase.content.blocks.generic;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.ie.phase.Phase;
@@ -9,7 +8,9 @@ import ru.ie.phase.foundation.net.NetElement;
 import ru.ie.phase.foundation.net.electrical.NetGenerator;
 import ru.ie.phase.foundation.net.electrical.VoltageLevel;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -38,10 +39,21 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
         drop = 0;
         usedPower = 0;
 
-        for(float p : consumerStatements.values()) usedPower += p;
+        // D6: суммарная заявка не должна быть NaN/бесконечной.
+        for(float p : consumerStatements.values()) {
+            if(Float.isFinite(p) && p > 0f) usedPower += p;
+        }
+        if(!Float.isFinite(usedPower)) usedPower = 0f;
 
-        if(usedPower > voltage.getVoltage() * amperage)
-            drop = (usedPower - voltage.getVoltage() * amperage) / amperage;
+        float nominalVoltage = voltage != null ? voltage.getVoltage() : 0f;
+        float capacity = nominalVoltage * amperage;
+
+        // D6: при нулевом (или некорректном) токе падения не считаем,
+        // иначе получаем Infinity/NaN.
+        if(amperage > 0f && Float.isFinite(capacity) && usedPower > capacity) {
+            drop = (usedPower - capacity) / amperage;
+            if(!Float.isFinite(drop) || drop < 0f) drop = 0f;
+        }
 
         if(level != null)
             consumerStatements.keySet().forEach(consumerId -> Phase.electrical(level).updateConsumerVoltage(consumerId));
@@ -61,8 +73,16 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
 
     @Override
     public void flushConsumers() {
+        // D1: снимаем генератор. Сначала запоминаем потребителей, затем
+        // очищаем заявки и пересчитываем собственное состояние. Только после
+        // этого просим пространство пересчитать потребителей: они должны
+        // найти оставшихся генераторов, а не этого.
+        List<UUID> consumers = new ArrayList<>(consumerStatements.keySet());
+        consumerStatements.clear();
+        updatePowerStatement();
+
         if(level != null)
-            consumerStatements.keySet().forEach(consumerId -> Phase.electrical(level).updatePowerStatement(consumerId));
+            consumers.forEach(consumerId -> Phase.electrical(level).updatePowerStatement(consumerId));
     }
 
     @Override
@@ -96,19 +116,8 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
         return usedPower;
     }
 
-    @Override
-    protected void saveAdditional(CompoundTag nbt) {
-        super.saveAdditional(nbt);
-        nbt.putFloat("drop", drop);
-        nbt.putFloat("usedpower", usedPower);
-    }
-
-    @Override
-    public void load(CompoundTag nbt) {
-        super.load(nbt);
-        drop = nbt.getFloat("drop");
-        usedPower = nbt.getFloat("usedpower");
-    }
+    // D7: drop/usedPower — вычисляемые значения. В NBT их не пишем,
+    // после загрузки они восстанавливаются из сети.
 
     @Override
     protected void createId()

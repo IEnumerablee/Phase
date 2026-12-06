@@ -51,6 +51,18 @@ public class Phase {
         return NET_REGISTRY.getOrCreate(dimensionId, ELECTRICAL, ElectricalNetSpace::new);
     }
 
+    /**
+     * Электрическое пространство, если оно уже создано.
+     * Не создаёт новое: используется при выгрузке чанка/остановке сервера,
+     * чтобы не resurrect-ить реестр.
+     */
+    public static ElectricalNetSpace electricalIfPresent(Level level){
+        String dimensionId = level.dimension().location().toString();
+        if(NET_REGISTRY.get(dimensionId, ELECTRICAL) instanceof ElectricalNetSpace space)
+            return space;
+        return null;
+    }
+
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
         ModelLoaderRegistry.registerLoader(CableModelLoader.LOADER, new CableModelLoader());
