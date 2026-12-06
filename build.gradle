@@ -21,7 +21,6 @@ sourceSets {
     gametest {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
-        resources.srcDir 'src/gametest/resources'
     }
 }
 
@@ -64,6 +63,7 @@ minecraft {
 
         gameTestServer {
             property 'forge.enabledGameTestNamespaces', mod_id
+            property 'phase.artifacts.dir', "${projectDir}/build/test-artifacts"
 
             mods {
                 "${mod_id}" {
