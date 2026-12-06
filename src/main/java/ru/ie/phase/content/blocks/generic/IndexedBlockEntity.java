@@ -23,6 +23,8 @@ public abstract class IndexedBlockEntity extends BlockEntity {
                 createId();
             else
                 registerId();
+
+            NetGraphRebuilder.rebuild(this);
         }
     }
 
