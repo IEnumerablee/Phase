@@ -1,12 +1,11 @@
 package ru.ie.phase.foundation.net;
 
 import javax.annotation.Nullable;
-import java.io.Serializable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
-public class DirectionalLinkHolder implements Serializable {
+public class DirectionalLinkHolder {
 
     private final HashMap<ConnectDirection, LinkEntry> links = new HashMap<>();
 
@@ -56,7 +55,7 @@ public class DirectionalLinkHolder implements Serializable {
             links.put(direction, new LinkEntry());
     }
 
-    private static class LinkEntry implements Serializable
+    private static class LinkEntry
     {
         LinkEntry(){
             linkType = LinkType.NONE;
