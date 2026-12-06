@@ -54,8 +54,82 @@ public final class ScenarioBuilder {
         return this;
     }
 
+    public ScenarioBuilder connect(String from, String to) {
+        ScenarioPos a = requirePosition(from);
+        ScenarioPos b = requirePosition(to);
+        steps.add(new ScenarioStep.Connect(a, b));
+        return this;
+    }
+
+    public ScenarioBuilder connectSelf(String cable) {
+        steps.add(new ScenarioStep.ConnectSelf(requirePosition(cable)));
+        return this;
+    }
+
+    public ScenarioBuilder injectAmperage(String name, float value) {
+        steps.add(new ScenarioStep.InjectAmperage(requirePosition(name), value));
+        return this;
+    }
+
+    public ScenarioBuilder forceConsumerPower(String generator, String consumer, float power) {
+        ScenarioPos generatorPos = requirePosition(generator);
+        ScenarioPos consumerPos = requirePosition(consumer);
+        steps.add(new ScenarioStep.ForceConsumerPower(generatorPos, consumerPos, power));
+        return this;
+    }
+
+    public ScenarioBuilder recalculate(String consumer) {
+        steps.add(new ScenarioStep.Recalculate(requirePosition(consumer)));
+        return this;
+    }
+
+    public ScenarioBuilder reload() {
+        steps.add(new ScenarioStep.Reload(false));
+        return this;
+    }
+
+    public ScenarioBuilder reloadOutOfOrder() {
+        steps.add(new ScenarioStep.Reload(true));
+        return this;
+    }
+
+    public ScenarioBuilder unloadChunks() {
+        steps.add(new ScenarioStep.UnloadChunks());
+        return this;
+    }
+
+    public ScenarioBuilder roundTripNbt(String name) {
+        steps.add(new ScenarioStep.RoundTripNbt(requirePosition(name)));
+        return this;
+    }
+
+    public ScenarioBuilder corruptNbt(String name) {
+        steps.add(new ScenarioStep.CorruptNbt(requirePosition(name)));
+        return this;
+    }
+
+    public ScenarioBuilder captureIds() {
+        steps.add(new ScenarioStep.CaptureIds());
+        return this;
+    }
+
+    public ScenarioBuilder captureTopology() {
+        steps.add(new ScenarioStep.CaptureTopology());
+        return this;
+    }
+
     public ScenarioBuilder expectNodeCount(String cable, int expected) {
         expectations.add(ScenarioExpectation.nodeCount(requireCable(cable), expected));
+        return this;
+    }
+
+    public ScenarioBuilder expectNodeLinkCount(String cable, int expected) {
+        expectations.add(ScenarioExpectation.nodeLinkCount(requireCable(cable), expected));
+        return this;
+    }
+
+    public ScenarioBuilder expectAgentLinkCount(String cable, int expected) {
+        expectations.add(ScenarioExpectation.agentLinkCount(requireCable(cable), expected));
         return this;
     }
 
@@ -69,8 +143,32 @@ public final class ScenarioBuilder {
         return this;
     }
 
+    public ScenarioBuilder expectLossmapEmpty(String cable) {
+        expectations.add(ScenarioExpectation.lossmapEmpty(requireCable(cable)));
+        return this;
+    }
+
+    public ScenarioBuilder expectLossmapLacks(String cable, String generator) {
+        requirePosition(generator);
+        expectations.add(ScenarioExpectation.lossmapLacks(requireCable(cable), generator));
+        return this;
+    }
+
+    public ScenarioBuilder expectLossEquals(String cable, String generator,
+                                            float value, float tolerance) {
+        requirePosition(generator);
+        expectations.add(ScenarioExpectation.lossEquals(requireCable(cable), generator, value, tolerance));
+        return this;
+    }
+
     public ScenarioBuilder expectVoltageAbove(String cable, float minimum) {
         expectations.add(ScenarioExpectation.voltageAbove(requireCable(cable), minimum));
+        return this;
+    }
+
+    public ScenarioBuilder expectVoltageAtLeast(String name, float minimum) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.voltageAtLeast(name, minimum));
         return this;
     }
 
@@ -80,8 +178,124 @@ public final class ScenarioBuilder {
         return this;
     }
 
+    public ScenarioBuilder expectActualVoltageAtLeast(String name, float minimum) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.actualVoltageAtLeast(name, minimum));
+        return this;
+    }
+
+    public ScenarioBuilder expectActualVoltageBelow(String name, float maximum) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.actualVoltageBelow(name, maximum));
+        return this;
+    }
+
+    public ScenarioBuilder expectDropAbove(String generator, float minimum) {
+        requirePosition(generator);
+        expectations.add(ScenarioExpectation.dropAbove(generator, minimum));
+        return this;
+    }
+
     public ScenarioBuilder expectNoNaN(String cable) {
         expectations.add(ScenarioExpectation.noNaN(requireCable(cable)));
+        return this;
+    }
+
+    public ScenarioBuilder expectFinite(String name) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.finite(name));
+        return this;
+    }
+
+    public ScenarioBuilder expectFiniteExcept(String name, String... excluded) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.finiteExcept(name, excluded));
+        return this;
+    }
+
+    public ScenarioBuilder expectSingleJoint(String node, String... cables) {
+        requirePosition(node);
+        for (String cable : cables) requireCable(cable);
+        expectations.add(ScenarioExpectation.singleJoint(node, cables));
+        return this;
+    }
+
+    public ScenarioBuilder expectNoSelfLink(String cable) {
+        expectations.add(ScenarioExpectation.noSelfLink(requireCable(cable)));
+        return this;
+    }
+
+    public ScenarioBuilder expectNoDuplicateLinks(String cable) {
+        expectations.add(ScenarioExpectation.noDuplicateLinks(requireCable(cable)));
+        return this;
+    }
+
+    public ScenarioBuilder expectNoDanglingLinks() {
+        expectations.add(ScenarioExpectation.noDanglingLinks());
+        return this;
+    }
+
+    public ScenarioBuilder expectPendingConsumerCount(String generator, int expected) {
+        requirePosition(generator);
+        expectations.add(ScenarioExpectation.pendingConsumerCount(generator, expected));
+        return this;
+    }
+
+    public ScenarioBuilder expectStoredPowerAtLeast(String generator, String consumer, float minimum) {
+        requirePosition(generator);
+        requirePosition(consumer);
+        expectations.add(ScenarioExpectation.storedPowerAtLeast(generator, consumer, minimum));
+        return this;
+    }
+
+    public ScenarioBuilder expectIdEqualsCaptured(String name) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.idEqualsCaptured(name));
+        return this;
+    }
+
+    public ScenarioBuilder expectIdDiffersFromCaptured(String name) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.idDiffersFromCaptured(name));
+        return this;
+    }
+
+    public ScenarioBuilder expectAmperage(String name, float value, float tolerance) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.amperage(name, value, tolerance));
+        return this;
+    }
+
+    public ScenarioBuilder expectNominalVoltage(String name, float value, float tolerance) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.nominalVoltage(name, value, tolerance));
+        return this;
+    }
+
+    public ScenarioBuilder expectCableLoss(String cable, float value, float tolerance) {
+        expectations.add(ScenarioExpectation.cableLoss(requireCable(cable), value, tolerance));
+        return this;
+    }
+
+    public ScenarioBuilder expectTopologyUnchanged() {
+        expectations.add(ScenarioExpectation.topologyUnchanged());
+        return this;
+    }
+
+    public ScenarioBuilder expectCapturedIdsAbsentFromSpace() {
+        expectations.add(ScenarioExpectation.capturedIdsAbsentFromSpace());
+        return this;
+    }
+
+    public ScenarioBuilder expectBlockPresent(String name) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.blockPresent(name));
+        return this;
+    }
+
+    public ScenarioBuilder expectBlockAbsent(String name) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.blockAbsent(name));
         return this;
     }
 
