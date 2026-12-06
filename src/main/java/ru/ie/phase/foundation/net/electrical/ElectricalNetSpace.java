@@ -258,7 +258,8 @@ public class ElectricalNetSpace extends AbstractNetSpace<CableAgent> {
                 CableAgent cable = agents.get(linkId);
                 if(cable == null) continue;
 
-                float loss = nearestCable.lossmap().get(generatorId) + nearestCable.loss();
+                // Q-14: вес ребра — потеря следующего кабеля.
+                float loss = nearestCable.lossmap().get(generatorId) + cable.loss();
                 if(
                         !cable.lossmap().containsKey(generatorId) ||
                          cable.lossmap().get(generatorId) > loss ||
