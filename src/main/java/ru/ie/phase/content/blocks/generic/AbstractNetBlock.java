@@ -6,10 +6,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import ru.ie.phase.foundation.net.ConnectDirection;
 import ru.ie.phase.foundation.net.NetPort;
 import ru.ie.phase.foundation.net.NetPortHost;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 public abstract class AbstractNetBlock extends Block {
 
@@ -21,8 +24,19 @@ public abstract class AbstractNetBlock extends Block {
     public void onRemove(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull BlockState state2, boolean p_60519_)
     {
         if(!level.isClientSide() && state2.isAir()) {
-            NetPort me = resolvePort(level.getBlockEntity(pos), null);
-            if(me != null) remove(level, me);
+            BlockEntity blockEntity = level.getBlockEntity(pos);
+
+            if(blockEntity instanceof NetPortHost host) {
+                Set<UUID> removed = new HashSet<>();
+                for(ConnectDirection dir : ConnectDirection.values()) {
+                    NetPort port = host.getPort(dir);
+                    if(port == null || port.getId() == null) continue;
+                    if(removed.add(port.getId())) remove(level, port);
+                }
+            } else {
+                NetPort me = NetGraphRebuilder.resolvePort(blockEntity, null);
+                if(me != null && me.getId() != null) remove(level, me);
+            }
         }
         super.onRemove(state, level, pos, state2, p_60519_);
     }
@@ -35,19 +49,14 @@ public abstract class AbstractNetBlock extends Block {
         if(!level.isClientSide()) {
             ConnectDirection dir = ConnectDirections.getDir(thisPos, neighborPos);
 
-            NetPort me = resolvePort(level.getBlockEntity(thisPos), dir);
-            NetPort neighbor = resolvePort(level.getBlockEntity(neighborPos), dir.invert());
+            NetPort me = NetGraphRebuilder.resolvePort(level.getBlockEntity(thisPos), dir);
+            NetPort neighbor = NetGraphRebuilder.resolvePort(level.getBlockEntity(neighborPos), dir.invert());
 
-            if(me != null && neighbor != null)
+            // Порт мог ещё не получить id: его собственный onLoad досоединит.
+            if(me != null && neighbor != null && me.getId() != null && neighbor.getId() != null
+                    && !me.getId().equals(neighbor.getId()))
                 connect(level, neighbor, me, dir);
         }
-    }
-
-    @Nullable
-    protected static NetPort resolvePort(@Nullable BlockEntity blockEntity, @Nullable ConnectDirection direction){
-        if(blockEntity instanceof NetPort port) return port;
-        if(direction != null && blockEntity instanceof NetPortHost host) return host.getPort(direction);
-        return null;
     }
 
     protected abstract void connect(Level level, NetPort neighbor, NetPort me, ConnectDirection dir);

@@ -9,9 +9,7 @@ import ru.ie.phase.content.blocks.generic.IndexedBlockEntity;
 import ru.ie.phase.declaration.BlockEntities;
 import ru.ie.phase.foundation.net.*;
 import ru.ie.phase.foundation.net.electrical.CableAgent;
-import ru.ie.phase.utils.Utils;
 
-import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,15 +49,6 @@ public class CableEntity extends IndexedBlockEntity implements CableAgent {
     {
         super.saveAdditional(nbt);
         nbt.putFloat("loss", loss);
-
-        try {
-            byte[] netdata = Utils.writeToByteArray(lossmap, linkHolder);
-            nbt.putByteArray("netdata", netdata);
-        } catch (IOException e) {
-            BlockPos pos = getBlockPos();
-            Phase.LOGGER.error("Failed to save netdata for block %s %s %s)".formatted(pos.getX(), pos.getY(), pos.getZ()));
-            throw new RuntimeException(e);
-        }
     }
 
     @Override
@@ -68,29 +57,10 @@ public class CableEntity extends IndexedBlockEntity implements CableAgent {
         super.load(nbt);
         loss = nbt.getFloat("loss");
 
+        // Связи и lossmap не хранятся: пересобираются из мира и расчёта.
+        // Старые данные связей (Java-сериализация) намеренно игнорируются.
         lossmap = new HashMap<>();
         linkHolder = new DirectionalLinkHolder();
-
-        if(!nbt.contains("netdata")) return;
-
-        byte[] byteNetdata = nbt.getByteArray("netdata");
-        if(byteNetdata.length == 0) return;
-
-        try {
-            Object[] netdata = Utils.readByteArray(byteNetdata);
-
-            lossmap = (Map<UUID, Float>) netdata[0];
-            linkHolder = (DirectionalLinkHolder) netdata[1];
-
-            if(lossmap == null) lossmap = new HashMap<>();
-            if(linkHolder == null) linkHolder = new DirectionalLinkHolder();
-
-        } catch (IOException | ClassNotFoundException | IndexOutOfBoundsException | ClassCastException e) {
-            BlockPos pos = getBlockPos();
-            Phase.LOGGER.error("Failed to load netdata for block %s %s %s)".formatted(pos.getX(), pos.getY(), pos.getZ()));
-            lossmap = new HashMap<>();
-            linkHolder = new DirectionalLinkHolder();
-        }
     }
 
     public ConnectDirection getDir(UUID id){
