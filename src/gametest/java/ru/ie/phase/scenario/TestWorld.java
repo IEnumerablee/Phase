@@ -125,6 +125,16 @@ public interface TestWorld {
     void unloadChunks(List<ScenarioPos> positions);
 
     /**
+     * Повторно вызвать onLoad у сущности (проверка идемпотентности).
+     */
+    void repeatOnLoad(ScenarioPos pos);
+
+    /**
+     * WARN/ERROR, перехваченные во время последних операций с NBT.
+     */
+    List<String> warnings();
+
+    /**
      * Сохранить NBT, испортить поля в памяти и загрузить обратно.
      */
     void roundTripNbt(ScenarioPos pos);

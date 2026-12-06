@@ -162,6 +162,20 @@ public interface ScenarioStep {
         }
     }
 
+    record RepeatOnLoad(ScenarioPos pos) implements ScenarioStep {
+
+        @Override
+        public void apply(ScenarioContext context) {
+            context.world().repeatOnLoad(pos);
+            context.invalidate();
+        }
+
+        @Override
+        public String describe() {
+            return "repeat onLoad at " + pos;
+        }
+    }
+
     record RoundTripNbt(ScenarioPos pos) implements ScenarioStep {
 
         @Override

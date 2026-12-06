@@ -41,6 +41,10 @@ public interface ScenarioExpectation {
         return new LossmapEmpty(cable);
     }
 
+    static ScenarioExpectation lossmapSize(String cable, int expected) {
+        return new LossmapSize(cable, expected);
+    }
+
     static ScenarioExpectation lossmapLacks(String cable, String generator) {
         return new LossmapLacks(cable, generator);
     }
@@ -108,6 +112,15 @@ public interface ScenarioExpectation {
 
     static ScenarioExpectation storedPowerAtLeast(String generator, String consumer, float minimum) {
         return new StoredPowerAtLeast(generator, consumer, minimum);
+    }
+
+    static ScenarioExpectation storedPower(String generator, String consumer,
+                                           float value, float tolerance) {
+        return new StoredPower(generator, consumer, value, tolerance);
+    }
+
+    static ScenarioExpectation warningsContain(String... fragments) {
+        return new WarningsContain(List.of(fragments));
     }
 
     static ScenarioExpectation idEqualsCaptured(String name) {
@@ -268,6 +281,25 @@ public interface ScenarioExpectation {
         @Override
         public String describe() {
             return "cable " + cable + " has empty lossmap";
+        }
+    }
+
+    record LossmapSize(String cable, int expected) implements ScenarioExpectation {
+
+        @Override
+        public void verify(ScenarioContext context) {
+            NetworkSnapshot snapshot = context.network(cable);
+            if (snapshot.lossmap().size() != expected) {
+                throw new ScenarioAssertionException(
+                        "кабель '%s': ожидалось записей lossmap %d, получено %d\n%s"
+                                .formatted(cable, expected, snapshot.lossmap().size(),
+                                        snapshot.toText()));
+            }
+        }
+
+        @Override
+        public String describe() {
+            return "cable " + cable + " lossmap size = " + expected;
         }
     }
 
@@ -672,6 +704,58 @@ public interface ScenarioExpectation {
         public String describe() {
             return "generator " + generator + " stores consumer " + consumer
                     + " power >= " + minimum;
+        }
+    }
+
+    record StoredPower(String generator, String consumer, float value, float tolerance)
+            implements ScenarioExpectation {
+
+        @Override
+        public void verify(ScenarioContext context) {
+            Optional<Float> power = context.world().storedPower(
+                    context.pos(generator), context.pos(consumer));
+            if (power.isEmpty()) {
+                throw new ScenarioAssertionException(
+                        "генератор '%s' не хранит заявку потребителя '%s'"
+                                .formatted(generator, consumer));
+            }
+            float actual = power.get();
+            if (Float.isNaN(actual) || Float.isInfinite(actual)
+                    || Math.abs(actual - value) > tolerance) {
+                throw new ScenarioAssertionException(
+                        "генератор '%s': заявка потребителя '%s' ожидалась %s ± %s, получена %s"
+                                .formatted(generator, consumer, value, tolerance, actual));
+            }
+        }
+
+        @Override
+        public String describe() {
+            return "generator " + generator + " stores consumer " + consumer
+                    + " power = " + value + " ± " + tolerance;
+        }
+    }
+
+    record WarningsContain(List<String> fragments) implements ScenarioExpectation {
+
+        @Override
+        public void verify(ScenarioContext context) {
+            List<String> warnings = context.world().warnings();
+            List<String> missing = new ArrayList<>();
+            for (String fragment : fragments) {
+                boolean found = warnings.stream()
+                        .anyMatch(message -> message.toLowerCase().contains(fragment.toLowerCase()));
+                if (!found) missing.add(fragment);
+            }
+            if (!missing.isEmpty()) {
+                throw new ScenarioAssertionException(
+                        "в WARN-логе нет фрагментов %s; перехвачено: %s"
+                                .formatted(missing, warnings));
+            }
+        }
+
+        @Override
+        public String describe() {
+            return "warnings contain " + fragments;
         }
     }
 
