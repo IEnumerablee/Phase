@@ -17,6 +17,19 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
 }
 
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+        resources.srcDir 'src/gametest/resources'
+    }
+}
+
+configurations {
+    gametestImplementation.extendsFrom implementation
+    gametestRuntimeOnly.extendsFrom runtimeOnly
+}
+
 minecraft {
 
     mappings channel: mapping_channel, version: mapping_version
@@ -51,6 +64,12 @@ minecraft {
 
         gameTestServer {
             property 'forge.enabledGameTestNamespaces', mod_id
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.gametest
+                }
+            }
         }
 
         data {
@@ -129,4 +148,22 @@ tasks.withType(JavaCompile).configureEach {
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
     maxParallelForks = Runtime.runtime.availableProcessors()
+}
+
+tasks.register('unitTest') {
+    group = 'verification'
+    description = 'Runs L1 and L1.5 unit tests (JUnit 5).'
+    dependsOn 'test'
+}
+
+tasks.register('scenarioTest') {
+    group = 'verification'
+    description = 'Runs L3 GameTest scenarios on a single shard.'
+    dependsOn 'runGameTestServer'
+}
+
+tasks.register('testAll') {
+    group = 'verification'
+    description = 'Runs unit tests and one GameTest shard.'
+    dependsOn 'unitTest', 'scenarioTest'
 }
