@@ -46,6 +46,8 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
         if(!Float.isFinite(usedPower)) usedPower = 0f;
 
         float nominalVoltage = voltage != null ? voltage.getVoltage() : 0f;
+        if(!Float.isFinite(nominalVoltage) || nominalVoltage < 0f) nominalVoltage = 0f;
+
         float capacity = nominalVoltage * amperage;
 
         // D6: при нулевом (или некорректном) токе падения не считаем,
@@ -53,6 +55,7 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
         if(amperage > 0f && Float.isFinite(capacity) && usedPower > capacity) {
             drop = (usedPower - capacity) / amperage;
             if(!Float.isFinite(drop) || drop < 0f) drop = 0f;
+            if(drop > nominalVoltage) drop = nominalVoltage;
         }
 
         if(level != null)
@@ -92,7 +95,11 @@ public abstract class AbstractGenerator extends IndexedBlockEntity implements Ne
 
     @Override
     public float getVoltage() {
-        return voltage.getVoltage() - drop;
+        // P1-2: фактическое напряжение не уходит ниже нуля даже при
+        // перегрузке, когда drop ограничен номиналом.
+        float actual = getNominalVoltage() - drop;
+        if(!Float.isFinite(actual) || actual < 0f) return 0f;
+        return actual;
     }
 
     @Override
