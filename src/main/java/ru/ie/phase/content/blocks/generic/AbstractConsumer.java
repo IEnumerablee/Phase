@@ -1,6 +1,7 @@
 package ru.ie.phase.content.blocks.generic;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.ie.phase.Phase;
@@ -58,6 +59,23 @@ public abstract class AbstractConsumer extends IndexedBlockEntity implements Net
 
     protected final float amperage(){
         return amperage;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag nbt) {
+        super.saveAdditional(nbt);
+
+        // voltage — параметр блока из intStates, в NBT не сохраняется.
+        nbt.putFloat("amperage", amperage);
+    }
+
+    @Override
+    public void load(CompoundTag nbt) {
+        super.load(nbt);
+
+        // Если поля нет или оно битое, остаётся default из intStates.
+        if(nbt.contains("amperage", 99))
+            amperage = nbt.getFloat("amperage");
     }
 
     @Override
