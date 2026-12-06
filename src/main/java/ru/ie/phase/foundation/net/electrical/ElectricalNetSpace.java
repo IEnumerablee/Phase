@@ -48,7 +48,15 @@ public class ElectricalNetSpace extends AbstractNetSpace<CableAgent> {
     @Override
     public void connectAgent2Node(UUID agentId, UUID nodeId, ConnectDirection dir)
     {
-        if(nodeJoints.containsKey(nodeId)) return;
+        // D4: модель однопортовая. Второй кабель к тому же узлу
+        // игнорируется с записью в лог; полноценное решение — мультипорт (T-004).
+        UUID existingAgentId = nodeJoints.get(nodeId);
+        if(existingAgentId != null) {
+            LOGGER.log(System.Logger.Level.DEBUG,
+                    "node %s already jointed to %s; ignoring agent %s (single-port model)"
+                            .formatted(nodeId, existingAgentId, agentId));
+            return;
+        }
 
         CableAgent cable = agents.get(agentId);
         if(cable == null) return;
