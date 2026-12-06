@@ -165,17 +165,35 @@ public class ElectricalNetSpace extends AbstractNetSpace<CableAgent> {
         if(cableId == null) return;
 
         CableAgent cable = agents.get(cableId);
-        if(cable == null || cable.lossmap().isEmpty()) return;
+        if(cable == null) return;
 
-        Map<UUID, Float> voltageMap = applyVoltage(cable.lossmap(), true);
-        float voltage = calculateVoltage(voltageMap);
+        Map<UUID, Float> powerMap;
+        float requestAmperage = consumer.getAmperage();
 
-        Map<UUID, Float> powerMap = getBalancedPowerMap(cable, consumer.getAmperage() * voltage);
+        // P1-1: нулевая, отрицательная или NaN нагрузка не создаёт заявок.
+        if(!Float.isFinite(requestAmperage) || requestAmperage <= 0f) {
+            powerMap = new HashMap<>();
+        } else {
+            Map<UUID, Float> voltageMap = applyVoltage(cable.lossmap(), true);
+            float voltage = calculateVoltage(voltageMap);
+            float request = requestAmperage * voltage;
 
-        powerMap.forEach((uuid, power) -> {
-            if(nodes.get(uuid) instanceof NetGenerator generator)
+            powerMap = (Float.isFinite(request) && request > 0f)
+                    ? getBalancedPowerMap(cable, request)
+                    : new HashMap<>();
+        }
+
+        // Копия ключей: обход не должен зависеть от изменений состояния
+        // генераторов во время remove/update.
+        for(UUID generatorId : new ArrayList<>(cable.lossmap().keySet())){
+            if(!(nodes.get(generatorId) instanceof NetGenerator generator)) continue;
+
+            Float power = powerMap.get(generatorId);
+            if(power != null && Float.isFinite(power) && power >= 0f)
                 generator.updateConsumer(consumerId, power);
-        });
+            else
+                generator.removeConsumer(consumerId);
+        }
     }
 
     public void updateConsumerVoltage(UUID consumerId)
