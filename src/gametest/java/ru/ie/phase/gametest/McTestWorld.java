@@ -73,7 +73,7 @@ public final class McTestWorld implements TestWorld {
 
     @Override
     public Optional<String> networkId(ScenarioPos pos) {
-        BlockEntity blockEntity = helper.getBlockEntity(toMc(pos));
+        BlockEntity blockEntity = blockEntity(pos);
         if (blockEntity instanceof NetIndexed indexed && indexed.getId() != null) {
             return Optional.of(indexed.getId().toString());
         }
@@ -454,7 +454,7 @@ public final class McTestWorld implements TestWorld {
     // ------------------------------------------------------------------
 
     private BlockEntity blockEntity(ScenarioPos pos) {
-        BlockEntity current = helper.getBlockEntity(toMc(pos));
+        BlockEntity current = helper.getLevel().getBlockEntity(helper.absolutePos(toMc(pos)));
         if (current != null) {
             known.put(pos, current);
             return current;
