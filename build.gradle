@@ -122,8 +122,16 @@ dependencies {
     }
     // Put Create on the dev-run classpath only on explicit request:
     //   ./gradlew runClient -Pphase.create.localRuntime=true
+    // The slim artifact does not bundle Create's own runtime mods, so Ponder (BOTH)
+    // and Flywheel (CLIENT) must be added explicitly for the dev run to load.
     if (providers.gradleProperty('phase.create.localRuntime').map { it.toBoolean() }.getOrElse(false)) {
         runtimeOnly("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") {
+            transitive = false
+        }
+        runtimeOnly("net.createmod.ponder:ponder-neoforge:1.0.92+mc1.21.1") {
+            transitive = false
+        }
+        runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:1.0.7") {
             transitive = false
         }
     }
