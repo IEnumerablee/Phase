@@ -72,6 +72,14 @@ public class CableBuilder<P> extends BlockBuilder<Cable, P> {
 
             BlockModelBuilder cableModel = provider.models().getBuilder("%s_cable".formatted(getName()))
                     .parent(provider.models().getExistingFile(provider.mcLoc("cube")))
+                    // NeoForge 1.21.1 has no IUnbakedGeometry#getTextures, so the
+                    // sprites used by CableDynamicModel only reach the block atlas
+                    // because they are declared here in the model JSON.
+                    .texture("side", provider.modLoc("block/cable/%s/side".formatted(resourceId)))
+                    .texture("end", provider.modLoc("block/cable/%s/end".formatted(resourceId)))
+                    .texture("base", provider.modLoc("block/cable/base"))
+                    .texture("connector", provider.modLoc("block/cable/connector"))
+                    .texture("particle", provider.modLoc("block/cable/%s/end".formatted(resourceId)))
                     .customLoader((blockModelBuilder, helper) ->
                             new CustomLoaderBuilder<BlockModelBuilder>(CABLE_LOADER, blockModelBuilder, helper, false) { })
                     .end();
