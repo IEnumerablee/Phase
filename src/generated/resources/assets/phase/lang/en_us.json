@@ -1,0 +1,4 @@
+{
+  "block.phase.consumer": "Consumer",
+  "block.phase.generator": "Generator"
+}
