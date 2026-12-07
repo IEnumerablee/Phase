@@ -6,6 +6,10 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Registration-side map: cable block -> texture/material id.
+ * Client-side atlas stitching and model baking consume this map in M4.
+ */
 public class CableTextureRegistry {
 
     private static final Map<Block, String> map = new HashMap<>();

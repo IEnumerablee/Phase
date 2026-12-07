@@ -1,10 +1,9 @@
 package ru.ie.phase.content.blocks.cable;
 
-import com.mojang.math.Vector3f;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -57,6 +56,13 @@ public class Cable extends AbstractNetBlock implements EntityBlock {
         initMapper();
     }
 
+    // 1.21.1 made codec() abstract on BlockBehaviour. The registered cable
+    // instance carries loss, so the codec captures it from this instance.
+    @Override
+    protected MapCodec<? extends Block> codec() {
+        return simpleCodec(properties -> new Cable(properties, loss));
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(@NotNull BlockPos pos, @NotNull BlockState state) {
@@ -64,26 +70,26 @@ public class Cable extends AbstractNetBlock implements EntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState p_60503_, Level level, BlockPos pos, Player player, InteractionHand p_60507_, BlockHitResult p_60508_) {
-        InteractionResult result = super.use(p_60503_, level, pos, player, p_60507_, p_60508_);
-        if(level.isClientSide) return  result;
+    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        InteractionResult result = super.useWithoutItem(state, level, pos, player, hitResult);
+        if(level.isClientSide) return result;
 
         CableAgent cable = (CableAgent) level.getBlockEntity(pos);
 
-        BlockState state = level.getBlockState(pos);
+        BlockState currentState = level.getBlockState(pos);
 
         String id = cable.getId().toString();
 
-        player.sendMessage(Component.nullToEmpty("CABLE - %s".formatted(id)), player.getUUID());
-        player.sendMessage(Component.nullToEmpty("Links: %s".formatted(cable.links().size())), player.getUUID());
-        player.sendMessage(Component.nullToEmpty("Nodes: %s".formatted(cable.nodes().size())), player.getUUID());
+        player.sendSystemMessage(Component.nullToEmpty("CABLE - %s".formatted(id)));
+        player.sendSystemMessage(Component.nullToEmpty("Links: %s".formatted(cable.links().size())));
+        player.sendSystemMessage(Component.nullToEmpty("Nodes: %s".formatted(cable.nodes().size())));
 
-        player.sendMessage(Component.nullToEmpty("Lossmap:"), player.getUUID());
+        player.sendSystemMessage(Component.nullToEmpty("Lossmap:"));
         cable.lossmap().forEach((uuid, aFloat) ->
-                player.sendMessage(Component.nullToEmpty("    %s - %s".formatted(aFloat, uuid)), player.getUUID())
+                player.sendSystemMessage(Component.nullToEmpty("    %s - %s".formatted(aFloat, uuid)))
         );
 
-        player.sendMessage(Component.nullToEmpty(state.toString()), player.getUUID());
+        player.sendSystemMessage(Component.nullToEmpty(currentState.toString()));
 
         return result;
     }
@@ -186,9 +192,11 @@ public class Cable extends AbstractNetBlock implements EntityBlock {
     }
 
     private void initMapper(){
+        // ShapeProvider (M3) returns JOML vectors in 1.21.1. Keep the local
+        // types inferred so this file does not hard-code the vector class.
         shapeMapper = new ShapeMapper<>(ShapeProvidersRegistry.get("cable"), (cube, context) ->{
-                Vector3f pos = cube.pos();
-                Vector3f size = cube.size();
+                var pos = cube.pos();
+                var size = cube.size();
                 return Shapes.box(pos.x(), pos.y(), pos.z(), pos.x() + size.x(), pos.y() + size.y(), pos.z() + size.z());
         });
     }

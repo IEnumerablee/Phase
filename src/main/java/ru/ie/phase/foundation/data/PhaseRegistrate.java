@@ -1,9 +1,12 @@
 package ru.ie.phase.foundation.data;
 
 import com.tterrag.registrate.AbstractRegistrate;
-import net.minecraft.world.level.material.Material;
-import net.minecraftforge.eventbus.api.IEventBus;
+import com.tterrag.registrate.builders.BlockBuilder;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
 import org.jetbrains.annotations.NotNull;
+import ru.ie.phase.content.blocks.cable.Cable;
 
 public class PhaseRegistrate extends AbstractRegistrate<PhaseRegistrate> {
 
@@ -20,11 +23,13 @@ public class PhaseRegistrate extends AbstractRegistrate<PhaseRegistrate> {
         return super.registerEventListeners(bus);
     }
 
-    public CableBuilder<PhaseRegistrate> cable(String name, String resourceId, Material material, float loss) {
-        return this.cable(this.self(), name, resourceId, material, loss);
+    public CableBuilder<PhaseRegistrate> cable(String name, String resourceId, MapColor mapColor, float loss) {
+        return this.cable(this.self(), name, resourceId, mapColor, loss);
     }
 
-    public <P> CableBuilder<P> cable(P parent, String name, String resourceId, Material material, float loss) {
-        return (CableBuilder<P>)this.entry(name, (callback) -> CableBuilder.create(this, parent, name, callback, material, loss, resourceId));
+    @SuppressWarnings("unchecked")
+    public <P> CableBuilder<P> cable(P parent, String name, String resourceId, MapColor mapColor, float loss) {
+        return (CableBuilder<P>) this.<Block, Cable, P, BlockBuilder<Cable, P>>entry(name,
+                (callback) -> CableBuilder.create(this, parent, name, callback, mapColor, loss, resourceId));
     }
 }

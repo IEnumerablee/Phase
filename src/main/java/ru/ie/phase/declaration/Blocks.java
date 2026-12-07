@@ -1,7 +1,7 @@
 package ru.ie.phase.declaration;
 
 import com.tterrag.registrate.util.entry.BlockEntry;
-import net.minecraft.world.level.material.Material;
+import net.minecraft.world.level.material.MapColor;
 import ru.ie.phase.Phase;
 import ru.ie.phase.content.blocks.cable.Cable;
 import ru.ie.phase.content.blocks.consumer.Consumer;
@@ -9,19 +9,19 @@ import ru.ie.phase.content.blocks.generator.Generator;
 
 public class Blocks {
 
-    public final static BlockEntry<Cable> COPPER_CABLE = Phase.REGISTRATE.cable("copper_cable", "copper", Material.METAL,0.05f)
+    public final static BlockEntry<Cable> COPPER_CABLE = Phase.REGISTRATE.cable("copper_cable", "copper", MapColor.METAL,0.05f)
             .model()
             .simpleItem()
             .defaultLoot()
             .register();
 
-    public final static BlockEntry<Cable> IRON_CABLE = Phase.REGISTRATE.cable("iron_cable", "iron", Material.METAL,0.1f)
+    public final static BlockEntry<Cable> IRON_CABLE = Phase.REGISTRATE.cable("iron_cable", "iron", MapColor.METAL,0.1f)
             .model()
             .simpleItem()
             .defaultLoot()
             .register();
 
-    public final static BlockEntry<Cable> GOLD_CABLE = Phase.REGISTRATE.cable("gold_cable", "gold", Material.METAL,0.01f)
+    public final static BlockEntry<Cable> GOLD_CABLE = Phase.REGISTRATE.cable("gold_cable", "gold", MapColor.METAL,0.01f)
             .model()
             .simpleItem()
             .defaultLoot()
