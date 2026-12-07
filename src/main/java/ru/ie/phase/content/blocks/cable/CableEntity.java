@@ -1,6 +1,7 @@
 package ru.ie.phase.content.blocks.cable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,16 +46,16 @@ public class CableEntity extends IndexedBlockEntity implements CableAgent {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag nbt)
+    protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registries)
     {
-        super.saveAdditional(nbt);
+        super.saveAdditional(nbt, registries);
         nbt.putFloat("loss", loss);
     }
 
     @Override
-    public void load(CompoundTag nbt)
+    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registries)
     {
-        super.load(nbt);
+        super.loadAdditional(nbt, registries);
 
         if(nbt.contains("loss", 99)) {
             loss = nbt.getFloat("loss");

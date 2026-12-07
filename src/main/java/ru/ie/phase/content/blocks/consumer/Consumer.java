@@ -1,11 +1,12 @@
 package ru.ie.phase.content.blocks.consumer;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,6 +22,11 @@ public class Consumer extends NodeBlock implements EntityBlock {
         super(properties);
     }
 
+    @Override
+    protected MapCodec<? extends Block> codec() {
+        return simpleCodec(Consumer::new);
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockState) {
@@ -28,20 +34,20 @@ public class Consumer extends NodeBlock implements EntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState p_60503_, Level level, BlockPos pos, Player player, InteractionHand p_60507_, BlockHitResult p_60508_) {
-        InteractionResult result = super.use(p_60503_, level, pos, player, p_60507_, p_60508_);
-        if(level.isClientSide) return  result;
+    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        InteractionResult result = super.useWithoutItem(state, level, pos, player, hitResult);
+        if(level.isClientSide) return result;
 
-        NetConsumer consumer = (NetConsumer) level.getBlockEntity(pos);
+        if(!(level.getBlockEntity(pos) instanceof NetConsumer consumer)) return result;
 
         String id = consumer.getId().toString();
         float voltage = consumer.getVoltage();
         float amperage = consumer.getAmperage();
 
-        player.sendMessage(Component.nullToEmpty("CONSUMER - %s".formatted(id)), player.getUUID());
-        player.sendMessage(Component.nullToEmpty("voltage: %s".formatted(voltage)), player.getUUID());
-        player.sendMessage(Component.nullToEmpty("amperage: %s".formatted(amperage)), player.getUUID());
-        player.sendMessage(Component.nullToEmpty("power: %s".formatted(voltage * amperage)), player.getUUID());
+        player.sendSystemMessage(Component.nullToEmpty("CONSUMER - %s".formatted(id)));
+        player.sendSystemMessage(Component.nullToEmpty("voltage: %s".formatted(voltage)));
+        player.sendSystemMessage(Component.nullToEmpty("amperage: %s".formatted(amperage)));
+        player.sendSystemMessage(Component.nullToEmpty("power: %s".formatted(voltage * amperage)));
 
         return result;
     }

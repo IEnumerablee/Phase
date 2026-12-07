@@ -2,64 +2,45 @@ package ru.ie.phase.content.blocks.cable;
 
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
-import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.*;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraftforge.client.ForgeHooksClient;
-import net.minecraftforge.client.model.IModelConfiguration;
-import net.minecraftforge.client.model.IModelLoader;
-import net.minecraftforge.client.model.geometry.IModelGeometry;
-import ru.ie.phase.Phase;
+import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
+import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
+import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+import ru.ie.phase.foundation.data.CableBuilder;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 
-public class CableModelLoader implements IModelLoader<CableModelLoader.GeneratorModelGeometry> {
+/**
+ * Client-only geometry loader for the cable block model.
+ *
+ * <p>The loader id is shared with the datagen side via
+ * {@link CableBuilder#CABLE_LOADER} so the generated JSON loader name and the
+ * registered loader cannot drift apart.
+ *
+ * <p>NeoForge 1.21.1 removed {@code IUnbakedGeometry#getTextures}: the block
+ * atlas is driven by the {@code textures} block of the model JSON, not by the
+ * geometry loader. The datagen side must therefore declare the cable sprites
+ * (see the model JSON produced by {@link CableBuilder#model()}); the dynamic
+ * model only resolves them from the already-stitched atlas.
+ */
+public class CableModelLoader implements IGeometryLoader<CableModelLoader.GeneratorModelGeometry> {
 
-    public static final ResourceLocation LOADER = new ResourceLocation(Phase.MODID, "cableloader");
+    public static final ResourceLocation LOADER = CableBuilder.CABLE_LOADER;
 
     @Override
-    public GeneratorModelGeometry read(JsonDeserializationContext jsonDeserializationContext, JsonObject jsonObject) {
+    public GeneratorModelGeometry read(JsonObject jsonObject, JsonDeserializationContext deserializationContext) {
         return new GeneratorModelGeometry();
     }
 
-    @Override
-    public void onResourceManagerReload(ResourceManager resourceManager) {
-
-    }
-
-    public static class GeneratorModelGeometry implements IModelGeometry<GeneratorModelGeometry>
+    public static class GeneratorModelGeometry implements IUnbakedGeometry<GeneratorModelGeometry>
     {
 
         @Override
-        public BakedModel bake(IModelConfiguration owner, ModelBakery modelBakery, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState, ItemOverrides itemOverrides, ResourceLocation resourceLocation) {
-            return new CableDynamicModel(modelState, spriteGetter, itemOverrides, owner.getCameraTransforms());
-        }
-
-        @Override
-        public Collection<Material> getTextures(IModelConfiguration iModelConfiguration, Function<ResourceLocation, UnbakedModel> function, Set<Pair<String, String>> set) {
-
-            List<Material> materials = new ArrayList<>();
-
-            CableTextureRegistry.getAll().forEach(id -> {
-                materials.add(t(new ResourceLocation(Phase.MODID, "block/cable/%s/end".formatted(id))));
-                materials.add(t(new ResourceLocation(Phase.MODID, "block/cable/%s/side".formatted(id))));
-            });
-
-            materials.add(t(new ResourceLocation(Phase.MODID, "block/cable/connector")));
-            materials.add(t(new ResourceLocation(Phase.MODID, "block/cable/base")));
-
-            return materials;
-        }
-
-        private Material t(ResourceLocation location){
-            return ForgeHooksClient.getBlockMaterial(location);
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker modelBaker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState, ItemOverrides itemOverrides) {
+            return new CableDynamicModel(modelState, spriteGetter, itemOverrides, context.getTransforms());
         }
 
     }
