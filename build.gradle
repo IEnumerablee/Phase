@@ -183,7 +183,7 @@ tasks.register('verifyGameTests') {
         def summary = logText =~ /All (\d+) required tests passed/
         def failures = logText =~ /(\d+) required tests failed/
 
-        if (failures.find()) {
+        if (failures.find() && (failures.group(1) as int) > 0) {
             throw new GradleException("GameTest reported ${failures.group(1)} failed required tests. See ${gameTestLog}.")
         }
         if (!summary.find()) {
