@@ -1,80 +1,64 @@
 package ru.ie.phase.utils;
 
-import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.math.Transformation;
-import com.mojang.math.Vector3f;
-import com.mojang.math.Vector4f;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.minecraftforge.client.model.pipeline.BakedQuadBuilder;
+import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class Utils3d {
 
-    private static void putVertex(BakedQuadBuilder builder, Vector3f normal, Vector4f vector, float u, float v, TextureAtlasSprite sprite)
+    private static void putVertex(QuadBakingVertexConsumer builder, Vector3f normal, Vector4f vector, float u, float v, TextureAtlasSprite sprite)
     {
-
-        var elements = builder.getVertexFormat().getElements().asList();
-        for (int j = 0 ; j < elements.size() ; j++) {
-            var e = elements.get(j);
-            switch (e.getUsage()) {
-                case POSITION -> builder.put(j, vector.x(), vector.y(), vector.z(), 1.0f);
-                case COLOR    -> builder.put(j, 1.0f, 1.0f, 1.0f, 1.0f);
-                case UV       -> putVertexUV(builder, u, v, sprite, j, e);
-                case NORMAL   -> builder.put(j, normal.x(), normal.y(), normal.z());
-                default       -> builder.put(j);
-            }
-        }
-    }
-
-    private static void putVertexUV(BakedQuadBuilder builder, float u, float v, TextureAtlasSprite sprite, int j, VertexFormatElement e)
-    {
-        switch (e.getIndex()) {
-            case 0  -> builder.put(j, sprite.getU(u), sprite.getV(v));
-            case 2  -> builder.put(j, (short) 0, (short) 0);
-            default -> builder.put(j);
-        }
+        builder.addVertex((float) vector.x, (float) vector.y, (float) vector.z)
+                .setColor(255, 255, 255, 255)
+                .setUv(sprite.getU(u), sprite.getV(v))
+                .setUv2(0, 0)
+                .setNormal(normal.x(), normal.y(), normal.z());
     }
 
     public static BakedQuad createQuad(Vector3f v1, Vector3f v2, Vector3f v3, Vector3f v4,
                                        Transformation rotation, TextureAtlasSprite sprite,
                                        boolean swapUV)
     {
-        Vector3f normal = v3.copy();
-        normal.sub(v2);
-        Vector3f temp = v1.copy();
-        temp.sub(v2);
+        Vector3f normal = new Vector3f(v3).sub(v2);
+        Vector3f temp = new Vector3f(v1).sub(v2);
         normal.cross(temp);
         normal.normalize();
-
-        int tw = sprite.getWidth();
-        int th = sprite.getHeight();
 
         rotation = rotation.blockCenterToCorner();
         rotation.transformNormal(normal);
 
-        Vector4f vv1 = new Vector4f(v1); rotation.transformPosition(vv1);
-        Vector4f vv2 = new Vector4f(v2); rotation.transformPosition(vv2);
-        Vector4f vv3 = new Vector4f(v3); rotation.transformPosition(vv3);
-        Vector4f vv4 = new Vector4f(v4); rotation.transformPosition(vv4);
+        Vector4f vv1 = new Vector4f(v1, 1.0f); rotation.transformPosition(vv1);
+        Vector4f vv2 = new Vector4f(v2, 1.0f); rotation.transformPosition(vv2);
+        Vector4f vv3 = new Vector4f(v3, 1.0f); rotation.transformPosition(vv3);
+        Vector4f vv4 = new Vector4f(v4, 1.0f); rotation.transformPosition(vv4);
 
-        var builder = new BakedQuadBuilder(sprite);
-        builder.setQuadOrientation(Direction.getNearest(normal.x(), normal.y(), normal.z()));
+        var builder = new QuadBakingVertexConsumer();
+        builder.setSprite(sprite);
+        builder.setDirection(Direction.getNearest(normal.x(), normal.y(), normal.z()));
+        builder.setShade(true);
+        builder.setHasAmbientOcclusion(true);
+
+        // Texture coordinates are normalised to [0, 1] so that a quad always
+        // samples the whole sprite, whichever sprite size the pack uses.
         if(swapUV) {
             putVertex(builder, normal, vv1, 0, 0, sprite);
-            putVertex(builder, normal, vv2, th, 0, sprite);
-            putVertex(builder, normal, vv3, th, tw, sprite);
-            putVertex(builder, normal, vv4, 0, tw, sprite);
+            putVertex(builder, normal, vv2, 1, 0, sprite);
+            putVertex(builder, normal, vv3, 1, 1, sprite);
+            putVertex(builder, normal, vv4, 0, 1, sprite);
         }else{
             putVertex(builder, normal, vv1, 0, 0, sprite);
-            putVertex(builder, normal, vv2, 0, th, sprite);
-            putVertex(builder, normal, vv3, tw, th, sprite);
-            putVertex(builder, normal, vv4, tw, 0, sprite);
+            putVertex(builder, normal, vv2, 0, 1, sprite);
+            putVertex(builder, normal, vv3, 1, 1, sprite);
+            putVertex(builder, normal, vv4, 1, 0, sprite);
         }
-        return builder.build();
+        return builder.bakeQuad();
     }
 
     public static List<BakedQuad> createCube(Vector3f position, Vector3f size,
