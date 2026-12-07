@@ -212,3 +212,8 @@ tasks.register('testAll') {
     dependsOn 'unitTest', 'scenarioTest'
 }
 
+tasks.named('check') {
+    // Поломка src/gametest должна ломать ./gradlew build, даже без запуска сервера.
+    dependsOn 'compileGametestJava'
+}
+
