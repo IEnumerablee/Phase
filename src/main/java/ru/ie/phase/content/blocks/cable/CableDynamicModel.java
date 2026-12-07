@@ -1,6 +1,7 @@
 package ru.ie.phase.content.blocks.cable;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
@@ -9,13 +10,12 @@ import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.ForgeHooksClient;
-import net.minecraftforge.client.model.data.IDynamicBakedModel;
-import net.minecraftforge.client.model.data.IModelData;
+import net.neoforged.neoforge.client.model.IDynamicBakedModel;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import ru.ie.phase.Phase;
@@ -54,7 +54,7 @@ public class CableDynamicModel implements IDynamicBakedModel {
 
     @NotNull
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState blockState, @Nullable Direction direction, @NotNull Random random, @NotNull IModelData iModelData)
+    public List<BakedQuad> getQuads(@Nullable BlockState blockState, @Nullable Direction direction, @NotNull RandomSource random, @NotNull ModelData modelData, @Nullable RenderType renderType)
     {
         if(!isInit){
             if(blockState != null) initTextures(blockState.getBlock());
@@ -87,14 +87,26 @@ public class CableDynamicModel implements IDynamicBakedModel {
     @NotNull
     @Override
     public TextureAtlasSprite getParticleIcon() {
-        Material material = ForgeHooksClient.getBlockMaterial(Blocks.STONE.getRegistryName());
+        Material material = new Material(InventoryMenu.BLOCK_ATLAS, ResourceLocation.withDefaultNamespace("block/stone"));
         return spriteGetter.apply(material);
+    }
+
+    @NotNull
+    @Override
+    public TextureAtlasSprite getParticleIcon(@NotNull ModelData modelData) {
+        return getParticleIcon();
     }
 
     @NotNull
     @Override
     public ItemOverrides getOverrides() {
         return overrides;
+    }
+
+    @NotNull
+    @Override
+    public ItemTransforms getTransforms() {
+        return itemTransforms;
     }
 
     @Override
@@ -113,7 +125,8 @@ public class CableDynamicModel implements IDynamicBakedModel {
     }
 
     private TextureAtlasSprite getTexture(String path) {
-        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(new ResourceLocation(Phase.MODID, path));
+        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                .apply(ResourceLocation.fromNamespaceAndPath(Phase.MODID, path));
     }
 
     private void initTextures(Block block){
