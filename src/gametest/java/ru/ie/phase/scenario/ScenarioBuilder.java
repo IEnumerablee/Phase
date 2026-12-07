@@ -123,6 +123,58 @@ public final class ScenarioBuilder {
         return this;
     }
 
+    /**
+     * Немедленная проверка в середине сценария (не в конце).
+     */
+    public ScenarioBuilder check(ScenarioExpectation expectation) {
+        steps.add(new ScenarioStep.Check(expectation));
+        return this;
+    }
+
+    public ScenarioBuilder checkPendingConsumerCount(String generator, int expected) {
+        requirePosition(generator);
+        return check(ScenarioExpectation.pendingConsumerCount(generator, expected));
+    }
+
+    public ScenarioBuilder checkFinite(String name) {
+        requirePosition(name);
+        return check(ScenarioExpectation.finite(name));
+    }
+
+    public ScenarioBuilder checkFiniteExcept(String name, String... excluded) {
+        requirePosition(name);
+        return check(ScenarioExpectation.finiteExcept(name, excluded));
+    }
+
+    public ScenarioBuilder checkVoltageAtLeast(String name, float minimum) {
+        requirePosition(name);
+        return check(ScenarioExpectation.voltageAtLeast(name, minimum));
+    }
+
+    public ScenarioBuilder checkActualVoltageAtLeast(String name, float minimum) {
+        requirePosition(name);
+        return check(ScenarioExpectation.actualVoltageAtLeast(name, minimum));
+    }
+
+    public ScenarioBuilder checkActualVoltageBelow(String name, float maximum) {
+        requirePosition(name);
+        return check(ScenarioExpectation.actualVoltageBelow(name, maximum));
+    }
+
+    public ScenarioBuilder checkDropAbove(String generator, float minimum) {
+        requirePosition(generator);
+        return check(ScenarioExpectation.dropAbove(generator, minimum));
+    }
+
+    public ScenarioBuilder checkDropAtMostNominal(String generator) {
+        requirePosition(generator);
+        return check(ScenarioExpectation.dropAtMostNominal(generator));
+    }
+
+    public ScenarioBuilder checkNoNaN(String cable) {
+        return check(ScenarioExpectation.noNaN(requireCable(cable)));
+    }
+
     public ScenarioBuilder expectNodeCount(String cable, int expected) {
         expectations.add(ScenarioExpectation.nodeCount(requireCable(cable), expected));
         return this;
@@ -203,6 +255,24 @@ public final class ScenarioBuilder {
     public ScenarioBuilder expectDropAbove(String generator, float minimum) {
         requirePosition(generator);
         expectations.add(ScenarioExpectation.dropAbove(generator, minimum));
+        return this;
+    }
+
+    public ScenarioBuilder expectDropAtMostNominal(String generator) {
+        requirePosition(generator);
+        expectations.add(ScenarioExpectation.dropAtMostNominal(generator));
+        return this;
+    }
+
+    public ScenarioBuilder expectDropEquals(String generator, float value, float tolerance) {
+        requirePosition(generator);
+        expectations.add(ScenarioExpectation.dropEquals(generator, value, tolerance));
+        return this;
+    }
+
+    public ScenarioBuilder expectVoltageEquals(String name, float value, float tolerance) {
+        requirePosition(name);
+        expectations.add(ScenarioExpectation.voltageEquals(name, value, tolerance));
         return this;
     }
 

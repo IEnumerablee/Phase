@@ -152,29 +152,73 @@ public final class AdversarialScenarios {
 
     @GameTest(template = "empty_network", timeoutTicks = TIMEOUT, batch = "phase_adversarial")
     public static void s05ZeroAndNegativeLoad(GameTestHelper helper) {
-        Scenario scenario = Scenario.named("S-05_zero_and_negative_load")
+        ScenarioBuilder builder = Scenario.named("S-05_zero_and_negative_load")
                 .tag("adversarial")
                 .tag("electrical")
                 .place("generator", BlockKind.GENERATOR, ScenarioPos.pos(0, 0, 0))
                 .place("cable", BlockKind.COPPER_CABLE, ScenarioPos.pos(1, 0, 0))
                 .place("consumer", BlockKind.CONSUMER, ScenarioPos.pos(2, 0, 0))
-                .settle(2)
-                .injectAmperage("consumer", 0f)
+                .settle(2);
+
+        // 0 A: заявка должна быть снята, напряжение не уходит в минус.
+        builder.injectAmperage("consumer", 0f)
                 .recalculate("consumer")
                 .settle(1)
+                .checkPendingConsumerCount("generator", 0)
+                .checkFinite("generator")
+                .checkFinite("cable")
+                .checkFinite("consumer")
+                .checkVoltageAtLeast("generator", 0f)
+                .checkVoltageAtLeast("cable", 0f)
+                .checkActualVoltageAtLeast("consumer", 0f)
+                // -5 A: тот же безопасный результат.
                 .injectAmperage("consumer", -5f)
                 .recalculate("consumer")
                 .settle(1)
+                .checkPendingConsumerCount("generator", 0)
+                .checkFinite("generator")
+                .checkFinite("cable")
+                .checkFinite("consumer")
+                .checkVoltageAtLeast("generator", 0f)
+                .checkVoltageAtLeast("cable", 0f)
+                .checkActualVoltageAtLeast("consumer", 0f)
+                // NaN: расчётные значения конечны, заявки нет.
+                .injectAmperage("consumer", Float.NaN)
+                .recalculate("consumer")
+                .settle(1)
+                .checkPendingConsumerCount("generator", 0)
+                .checkFinite("generator")
+                .checkFinite("cable")
+                .checkFiniteExcept("consumer", "amperage")
+                .checkVoltageAtLeast("generator", 0f)
+                .checkVoltageAtLeast("cable", 0f)
+                .checkActualVoltageAtLeast("consumer", 0f)
+                // Infinity: расчётные значения конечны, заявки нет.
+                .injectAmperage("consumer", Float.POSITIVE_INFINITY)
+                .recalculate("consumer")
+                .settle(1)
+                .checkPendingConsumerCount("generator", 0)
+                .checkFinite("generator")
+                .checkFinite("cable")
+                .checkFiniteExcept("consumer", "amperage")
+                .checkVoltageAtLeast("generator", 0f)
+                .checkVoltageAtLeast("cable", 0f)
+                .checkActualVoltageAtLeast("consumer", 0f)
+                // Возврат корректной нагрузки: заявка снова появляется.
+                .injectAmperage("consumer", 5f)
+                .recalculate("consumer")
+                .settle(1)
+                .expectPendingConsumerCount("generator", 1)
+                .expectStoredPower("generator", "consumer", 1099.75f, 0.5f)
                 .expectFinite("generator")
                 .expectFinite("cable")
                 .expectFinite("consumer")
                 .expectVoltageAtLeast("generator", 0f)
                 .expectVoltageAtLeast("cable", 0f)
                 .expectActualVoltageAtLeast("consumer", 0f)
-                .expectNoNaN("cable")
-                .build();
+                .expectNoNaN("cable");
 
-        ScenarioRunner.run(scenario, new McTestWorld(helper));
+        ScenarioRunner.run(builder.build(), new McTestWorld(helper));
     }
 
     // ---------------------------------------------------------------- S-06
@@ -212,10 +256,19 @@ public final class AdversarialScenarios {
                 .place("consumer", BlockKind.CONSUMER, ScenarioPos.pos(2, 0, 0))
                 .settle(2)
                 .injectAmperage("generator", 0f)
-                // Заявка остаётся у генератора нулевой мощности:
-                // drop = usedPower / amperage не должен дать бесконечность.
+                // Заявка у генератора нулевой мощности: drop не должен
+                // дать бесконечность (D6).
                 .forceConsumerPower("generator", "consumer", 1f)
                 .settle(1)
+                .checkPendingConsumerCount("generator", 1)
+                .checkFinite("generator")
+                .checkFinite("cable")
+                .checkFinite("consumer")
+                .checkNoNaN("cable")
+                // Recalculate обязан снять заявку, а не оставить нулевую.
+                .recalculate("consumer")
+                .settle(1)
+                .expectPendingConsumerCount("generator", 0)
                 .expectFinite("generator")
                 .expectFinite("cable")
                 .expectFinite("consumer")
@@ -419,10 +472,27 @@ public final class AdversarialScenarios {
                 .place("cable", BlockKind.COPPER_CABLE, ScenarioPos.pos(1, 0, 0))
                 .place("consumer", BlockKind.CONSUMER, ScenarioPos.pos(2, 0, 0))
                 .settle(2)
+                // Умеренная перегрузка: drop положителен, но ниже номинала.
+                .injectAmperage("consumer", 12f)
+                .recalculate("consumer")
+                .settle(2)
+                .checkDropAbove("generator", 0f)
+                .checkDropAtMostNominal("generator")
+                .checkVoltageAtLeast("generator", 0f)
+                .checkActualVoltageBelow("consumer", 220f)
+                .checkFinite("generator")
+                .checkFinite("cable")
+                .checkFinite("consumer")
+                .checkNoNaN("cable")
+                // Граница: drop упирается в номинал, напряжение ровно 0.
                 .injectAmperage("consumer", 100f)
                 .recalculate("consumer")
                 .settle(2)
                 .expectDropAbove("generator", 0f)
+                .expectDropAtMostNominal("generator")
+                .expectDropEquals("generator", 220f, 0.001f)
+                .expectVoltageAtLeast("generator", 0f)
+                .expectVoltageEquals("generator", 0f, 0.001f)
                 .expectActualVoltageBelow("consumer", 220f)
                 .expectFinite("generator")
                 .expectFinite("cable")
@@ -549,11 +619,8 @@ public final class AdversarialScenarios {
                 .expectIdEqualsCaptured("cableD")
                 .expectIdEqualsCaptured("consumer")
                 // Оракул S-C13 — именно топология: набор id/nodes/links.
-                // Отдельно зафиксировано (и не входит в этот оракул):
-                // при обратном порядке onLoad кабель может зарегистрировать
-                // joint к ещё не зарегистрированному узлу; D4-guard затем
-                // игнорирует rebuild узла, и lossmap остаётся пустым.
-                // Это отдельный дефект порядка загрузки для QA.
+                // Расчёт после обратного onLoad проверяется отдельным
+                // D9-тестом (d9ReverseLoadRemapsLosses).
                 .expectAgentLinkCount("cableA", 2)
                 .expectAgentLinkCount("cableD", 2)
                 .expectNodeLinkCount("cableA", 1)

@@ -78,6 +78,18 @@ public interface ScenarioExpectation {
         return new DropAbove(generator, minimum);
     }
 
+    static ScenarioExpectation dropAtMostNominal(String generator) {
+        return new DropAtMostNominal(generator);
+    }
+
+    static ScenarioExpectation dropEquals(String generator, float value, float tolerance) {
+        return new DropEquals(generator, value, tolerance);
+    }
+
+    static ScenarioExpectation voltageEquals(String name, float value, float tolerance) {
+        return new VoltageEquals(name, value, tolerance);
+    }
+
     static ScenarioExpectation noNaN(String cable) {
         return new NoNaN(cable);
     }
@@ -482,6 +494,77 @@ public interface ScenarioExpectation {
         @Override
         public String describe() {
             return "generator " + generator + " drop > " + minimum;
+        }
+    }
+
+    record DropAtMostNominal(String generator) implements ScenarioExpectation {
+
+        private static final float TOLERANCE = 0.001f;
+
+        @Override
+        public void verify(ScenarioContext context) {
+            Float drop = context.world().finiteValues(context.pos(generator)).get("drop");
+            Optional<Float> nominal = context.world().nominalVoltage(context.pos(generator));
+
+            if (drop == null || nominal.isEmpty()) {
+                throw new ScenarioAssertionException(
+                        "генератор '%s' не отдаёт drop/nominalVoltage".formatted(generator));
+            }
+            if (!Float.isFinite(drop) || drop < 0f || drop > nominal.get() + TOLERANCE) {
+                throw new ScenarioAssertionException(
+                        "генератор '%s': drop должен быть в [0, %s], получен %s"
+                                .formatted(generator, nominal.get(), drop));
+            }
+        }
+
+        @Override
+        public String describe() {
+            return "generator " + generator + " has 0 <= drop <= nominalVoltage";
+        }
+    }
+
+    record DropEquals(String generator, float value, float tolerance) implements ScenarioExpectation {
+
+        @Override
+        public void verify(ScenarioContext context) {
+            Float drop = context.world().finiteValues(context.pos(generator)).get("drop");
+            if (drop == null) {
+                throw new ScenarioAssertionException(
+                        "генератор '%s' не отдаёт drop".formatted(generator));
+            }
+            if (!Float.isFinite(drop) || Math.abs(drop - value) > tolerance) {
+                throw new ScenarioAssertionException(
+                        "генератор '%s': drop ожидался %s ± %s, получен %s"
+                                .formatted(generator, value, tolerance, drop));
+            }
+        }
+
+        @Override
+        public String describe() {
+            return "generator " + generator + " drop = " + value + " ± " + tolerance;
+        }
+    }
+
+    record VoltageEquals(String name, float value, float tolerance) implements ScenarioExpectation {
+
+        @Override
+        public void verify(ScenarioContext context) {
+            Optional<Float> voltage = context.world().voltage(context.pos(name));
+            if (voltage.isEmpty()) {
+                throw new ScenarioAssertionException(
+                        "элемент '%s' не отдаёт напряжение".formatted(name));
+            }
+            float actual = voltage.get();
+            if (!Float.isFinite(actual) || Math.abs(actual - value) > tolerance) {
+                throw new ScenarioAssertionException(
+                        "элемент '%s': напряжение ожидалось %s ± %s, получено %s"
+                                .formatted(name, value, tolerance, actual));
+            }
+        }
+
+        @Override
+        public String describe() {
+            return "element " + name + " voltage = " + value + " ± " + tolerance;
         }
     }
 

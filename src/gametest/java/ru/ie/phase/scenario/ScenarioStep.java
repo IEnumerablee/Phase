@@ -176,6 +176,24 @@ public interface ScenarioStep {
         }
     }
 
+    /**
+     * Немедленная проверка в середине сценария.
+     * В отличие от expectations, исполняется в точке шага.
+     */
+    record Check(ScenarioExpectation expectation) implements ScenarioStep {
+
+        @Override
+        public void apply(ScenarioContext context) {
+            context.invalidate();
+            expectation.verify(context);
+        }
+
+        @Override
+        public String describe() {
+            return "check " + expectation.describe();
+        }
+    }
+
     record RoundTripNbt(ScenarioPos pos) implements ScenarioStep {
 
         @Override
