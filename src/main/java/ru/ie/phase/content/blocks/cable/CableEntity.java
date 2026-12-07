@@ -55,10 +55,23 @@ public class CableEntity extends IndexedBlockEntity implements CableAgent {
     public void load(CompoundTag nbt)
     {
         super.load(nbt);
-        loss = nbt.getFloat("loss");
+
+        if(nbt.contains("loss", 99)) {
+            loss = nbt.getFloat("loss");
+        } else {
+            loss = 0f;
+            if(nbt.contains("loss"))
+                Phase.LOGGER.warn("Invalid loss at {} (key 'loss'); using 0", getBlockPos());
+            else
+                Phase.LOGGER.warn("Missing loss at {} (key 'loss'); using 0", getBlockPos());
+        }
 
         // Связи и lossmap не хранятся: пересобираются из мира и расчёта.
         // Старые данные связей (Java-сериализация) намеренно игнорируются.
+        if(nbt.contains("netdata") || nbt.contains("links") || nbt.contains("lossmap"))
+            Phase.LOGGER.warn("Ignoring legacy link data at {} (keys 'netdata'/'links'/'lossmap'); links are rebuilt from world",
+                    getBlockPos());
+
         lossmap = new HashMap<>();
         linkHolder = new DirectionalLinkHolder();
     }

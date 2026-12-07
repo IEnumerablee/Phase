@@ -74,8 +74,16 @@ public abstract class AbstractConsumer extends IndexedBlockEntity implements Net
         super.load(nbt);
 
         // Если поля нет или оно битое, остаётся default из intStates.
-        if(nbt.contains("amperage", 99))
+        if(nbt.contains("amperage", 99)) {
             amperage = nbt.getFloat("amperage");
+        } else {
+            if(nbt.contains("amperage"))
+                Phase.LOGGER.warn("Invalid amperage at {} (key 'amperage'); keeping default {}",
+                        getBlockPos(), amperage);
+            else
+                Phase.LOGGER.warn("Missing amperage at {} (key 'amperage'); keeping default {}",
+                        getBlockPos(), amperage);
+        }
     }
 
     @Override

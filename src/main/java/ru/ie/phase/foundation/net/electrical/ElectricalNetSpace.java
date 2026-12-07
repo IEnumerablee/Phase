@@ -48,7 +48,37 @@ public class ElectricalNetSpace extends AbstractNetSpace<CableAgent> {
     @Override
     public void connectAgent2Node(UUID agentId, UUID nodeId, ConnectDirection dir)
     {
-        if(nodeJoints.containsKey(nodeId)) return;
+        UUID existingAgentId = nodeJoints.get(nodeId);
+
+        if(existingAgentId != null) {
+            // D4: модель однопортовая. Другой кабель к тому же узлу
+            // игнорируется с записью в лог; решение — мультипорт (T-004).
+            if(!existingAgentId.equals(agentId)) {
+                LOGGER.log(System.Logger.Level.DEBUG,
+                        "node %s already jointed to %s; ignoring agent %s (single-port model)"
+                                .formatted(nodeId, existingAgentId, agentId));
+                return;
+            }
+
+            // D9: joint уже создан этим же кабелем, но при обратном
+            // порядке onLoad узел мог быть ещё не зарегистрирован.
+            // Его собственный onLoad приходит позже и должен довести
+            // расчёт. Повторный вызов после этого идемпотентен.
+            NetNode node = nodes.get(nodeId);
+            if(node == null) return;
+
+            CableAgent jointedCable = agents.get(agentId);
+            if(jointedCable == null) return;
+
+            if(node instanceof NetGenerator) {
+                if(!jointedCable.lossmap().containsKey(nodeId))
+                    remapLosses(nodeId, agentId);
+            } else if(node instanceof NetConsumer) {
+                updatePowerStatement(nodeId);
+            }
+
+            return;
+        }
 
         CableAgent cable = agents.get(agentId);
         if(cable == null) return;
@@ -96,6 +126,15 @@ public class ElectricalNetSpace extends AbstractNetSpace<CableAgent> {
                 remapLosses(generatorId);
         }
 
+        // D1: генераторы остаются в сети, поэтому их заявки надо
+        // согласовать с новой топологией. flushConsumers очищает старые
+        // заявки и просит всех бывших потребителей пересчитаться; кто
+        // больше не достижим, заявку не восстановит.
+        for(UUID generatorId : generators){
+            if(nodes.get(generatorId) instanceof NetGenerator generator)
+                generator.flushConsumers();
+        }
+
         agents.remove(id);
 
         LOGGER.log(System.Logger.Level.DEBUG, "removed c %s".formatted(id));
@@ -126,17 +165,35 @@ public class ElectricalNetSpace extends AbstractNetSpace<CableAgent> {
         if(cableId == null) return;
 
         CableAgent cable = agents.get(cableId);
-        if(cable == null || cable.lossmap().isEmpty()) return;
+        if(cable == null) return;
 
-        Map<UUID, Float> voltageMap = applyVoltage(cable.lossmap(), true);
-        float voltage = calculateVoltage(voltageMap);
+        Map<UUID, Float> powerMap;
+        float requestAmperage = consumer.getAmperage();
 
-        Map<UUID, Float> powerMap = getBalancedPowerMap(cable, consumer.getAmperage() * voltage);
+        // P1-1: нулевая, отрицательная или NaN нагрузка не создаёт заявок.
+        if(!Float.isFinite(requestAmperage) || requestAmperage <= 0f) {
+            powerMap = new HashMap<>();
+        } else {
+            Map<UUID, Float> voltageMap = applyVoltage(cable.lossmap(), true);
+            float voltage = calculateVoltage(voltageMap);
+            float request = requestAmperage * voltage;
 
-        powerMap.forEach((uuid, power) -> {
-            if(nodes.get(uuid) instanceof NetGenerator generator)
+            powerMap = (Float.isFinite(request) && request > 0f)
+                    ? getBalancedPowerMap(cable, request)
+                    : new HashMap<>();
+        }
+
+        // Копия ключей: обход не должен зависеть от изменений состояния
+        // генераторов во время remove/update.
+        for(UUID generatorId : new ArrayList<>(cable.lossmap().keySet())){
+            if(!(nodes.get(generatorId) instanceof NetGenerator generator)) continue;
+
+            Float power = powerMap.get(generatorId);
+            if(power != null && Float.isFinite(power) && power >= 0f)
                 generator.updateConsumer(consumerId, power);
-        });
+            else
+                generator.removeConsumer(consumerId);
+        }
     }
 
     public void updateConsumerVoltage(UUID consumerId)
@@ -300,7 +357,11 @@ public class ElectricalNetSpace extends AbstractNetSpace<CableAgent> {
             float voltage;
             if(isNominal) voltage = generator.getNominalVoltage();
             else voltage = generator.getVoltage();
-            voltageMap.put(uuid, Math.max(0, voltage - loss));
+
+            // D5: битые значения не должны заражать карту напряжения.
+            if(!Float.isFinite(voltage) || !Float.isFinite(loss)) return;
+
+            voltageMap.put(uuid, Math.max(0f, voltage - loss));
         });
 
         return voltageMap;
@@ -312,19 +373,32 @@ public class ElectricalNetSpace extends AbstractNetSpace<CableAgent> {
         Map<UUID, Float> ratioMap = new HashMap<>();
 
         cable.lossmap().forEach((uuid, loss) -> {
-            if(nodes.get(uuid) instanceof NetGenerator generator)
-                powerMap.put(uuid, (generator.getNominalVoltage() - loss) * generator.getAmperage());
+            if(!(nodes.get(uuid) instanceof NetGenerator generator)) return;
+
+            float available = (generator.getNominalVoltage() - loss) * generator.getAmperage();
+
+            // D5: отрицательная, бесконечная или NaN доступная мощность
+            // не участвует в балансе.
+            if(!Float.isFinite(available) || available <= 0f) return;
+
+            powerMap.put(uuid, available);
         });
 
-        float absolutePower = (float) powerMap.values().stream()
-                .mapToDouble(Float::doubleValue)
-                .sum();
+        float absolutePower = 0f;
+        for(float available : powerMap.values()) absolutePower += available;
 
-        // Не делим на ноль: при нулевой доступной мощности долей нет.
-        if(absolutePower == 0f) return ratioMap;
+        // Не делим на ноль/бесконечность: долей нет.
+        if(!Float.isFinite(absolutePower) || absolutePower <= 0f) return ratioMap;
 
-        powerMap.forEach((uuid, available) ->
-                ratioMap.put(uuid, available / absolutePower * power));
+        // Некорректный запрос тоже не должен давать NaN/Infinity в долях.
+        if(!Float.isFinite(power) || power <= 0f) return ratioMap;
+
+        final float totalPower = absolutePower;
+        powerMap.forEach((uuid, available) -> {
+            float share = available / totalPower * power;
+            if(Float.isFinite(share) && share >= 0f)
+                ratioMap.put(uuid, share);
+        });
 
         return ratioMap;
     }

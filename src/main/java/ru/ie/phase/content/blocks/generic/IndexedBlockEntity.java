@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import ru.ie.phase.Phase;
 
 import java.util.UUID;
 
@@ -28,6 +29,18 @@ public abstract class IndexedBlockEntity extends BlockEntity {
         }
     }
 
+    /**
+     * D2: при выгрузке чанка сущность уходит из пространства сети.
+     * Блок при этом не удаляется: id остаётся в NBT, а на загрузке
+     * {@link #onLoad()} зарегистрирует его снова и пересоберёт граф.
+     */
+    @Override
+    public void onChunkUnloaded() {
+        if(level != null && !level.isClientSide)
+            NetGraphRebuilder.detach(this);
+        super.onChunkUnloaded();
+    }
+
     @Override
     protected void saveAdditional(CompoundTag nbt)
     {
@@ -43,7 +56,23 @@ public abstract class IndexedBlockEntity extends BlockEntity {
 
         // Отсутствующий или битый netid не должен ронять загрузку:
         // сущность получит новый id в onLoad.
-        id = nbt.hasUUID("netid") ? nbt.getUUID("netid") : null;
+        if(nbt.hasUUID("netid")) {
+            try {
+                id = nbt.getUUID("netid");
+            } catch(RuntimeException e) {
+                id = null;
+                Phase.LOGGER.warn("Invalid netid at {} (key 'netid'); a new id will be assigned",
+                        getBlockPos(), e);
+            }
+        } else {
+            id = null;
+            if(nbt.contains("netid"))
+                Phase.LOGGER.warn("Invalid netid at {} (key 'netid'); a new id will be assigned",
+                        getBlockPos());
+            else
+                Phase.LOGGER.warn("Missing netid at {} (key 'netid'); a new id will be assigned",
+                        getBlockPos());
+        }
     }
 
     public final UUID getId(){
