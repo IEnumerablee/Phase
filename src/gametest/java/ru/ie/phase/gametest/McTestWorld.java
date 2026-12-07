@@ -1,6 +1,7 @@
 package ru.ie.phase.gametest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -343,9 +344,10 @@ public final class McTestWorld implements TestWorld {
         }
 
         // save -> load: связи и lossmap не сохраняются и сбрасываются.
+        HolderLookup.Provider provider = registryAccess();
         for (BlockEntity entity : entities) {
-            CompoundTag tag = entity.saveWithoutMetadata();
-            entity.load(tag);
+            CompoundTag tag = entity.saveWithoutMetadata(provider);
+            entity.loadWithComponents(tag, provider);
         }
 
         List<BlockEntity> order = new ArrayList<>(entities);
@@ -380,7 +382,8 @@ public final class McTestWorld implements TestWorld {
     @Override
     public void roundTripNbt(ScenarioPos pos) {
         BlockEntity entity = requireLive(pos);
-        CompoundTag tag = entity.saveWithoutMetadata();
+        HolderLookup.Provider provider = registryAccess();
+        CompoundTag tag = entity.saveWithoutMetadata(provider);
 
         // Портим поля в памяти, чтобы доказать, что load реально их восстановил.
         set(entity, "id", UUID.randomUUID());
@@ -393,13 +396,14 @@ public final class McTestWorld implements TestWorld {
         // D7: drop/usedPower — вычисляемые, в NBT не сохраняются;
         // их намеренно не трогаем и не проверяем как persisted.
 
-        entity.load(tag);
+        entity.loadWithComponents(tag, provider);
     }
 
     @Override
     public void corruptNbt(ScenarioPos pos) {
         BlockEntity entity = requireLive(pos);
-        CompoundTag tag = entity.saveWithoutMetadata();
+        HolderLookup.Provider provider = registryAccess();
+        CompoundTag tag = entity.saveWithoutMetadata(provider);
 
         if (entity instanceof CableAgent) {
             // Битый loss и старый формат связей (Java-сериализация).
@@ -415,7 +419,7 @@ public final class McTestWorld implements TestWorld {
         }
 
         try (WarnCapture capture = WarnCapture.start()) {
-            entity.load(tag);
+            entity.loadWithComponents(tag, provider);
             warnings.addAll(capture.messages());
         }
     }
@@ -493,6 +497,10 @@ public final class McTestWorld implements TestWorld {
         Object value = get(generator, "consumerStatements");
         if (value instanceof Map<?, ?> map) return (Map<UUID, Float>) map;
         throw new IllegalStateException("у сущности нет consumerStatements: " + generator);
+    }
+
+    private HolderLookup.Provider registryAccess() {
+        return helper.getLevel().registryAccess();
     }
 
     private BlockPos absolute(ScenarioPos pos) {

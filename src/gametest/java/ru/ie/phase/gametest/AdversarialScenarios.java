@@ -2,8 +2,8 @@ package ru.ie.phase.gametest;
 
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import ru.ie.phase.Phase;
 import ru.ie.phase.scenario.BlockKind;
 import ru.ie.phase.scenario.Scenario;
