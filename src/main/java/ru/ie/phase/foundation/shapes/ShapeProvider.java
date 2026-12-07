@@ -1,6 +1,6 @@
 package ru.ie.phase.foundation.shapes;
 
-import com.mojang.math.Vector3f;
+import org.joml.Vector3f;
 import net.minecraft.core.Direction;
 
 import java.util.ArrayList;
@@ -62,27 +62,11 @@ public abstract class ShapeProvider {
     private void rot(Direction dir, Vector3f vec, float c)
     {
         switch(dir){
-            case UP -> {
-                float tmpy = vec.y();
-                vec.setY(c - vec.z());
-                vec.setZ(tmpy);
-            }
-            case DOWN -> {
-                float tmpy = vec.y();
-                vec.setY(vec.z());
-                vec.setZ(tmpy);
-            }
-            case EAST -> {
-                float tmpx = vec.x();
-                vec.setX(c - vec.z());
-                vec.setZ(tmpx);
-            }
-            case WEST -> {
-                float tmpx = vec.x();
-                vec.setX(vec.z());
-                vec.setZ(tmpx);
-            }
-            case SOUTH -> vec.setZ(c - vec.z());
+            case UP -> vec.set(vec.x(), c - vec.z(), vec.y());
+            case DOWN -> vec.set(vec.x(), vec.z(), vec.y());
+            case EAST -> vec.set(c - vec.z(), vec.y(), vec.x());
+            case WEST -> vec.set(vec.z(), vec.y(), vec.x());
+            case SOUTH -> vec.set(vec.x(), vec.y(), c - vec.z());
         }
     }
 
@@ -112,22 +96,22 @@ public abstract class ShapeProvider {
         }
 
         private void fix(){
-            if(size.x() < 0){
-                pos.setX(pos.x() + size.x());
-                size.setX(-size.x());
+            if(size.x < 0){
+                pos.x += size.x;
+                size.x = -size.x;
             }
-            if(size.z() < 0){
-                pos.setZ(pos.z() + size.z());
-                size.setZ(-size.z());
+            if(size.z < 0){
+                pos.z += size.z;
+                size.z = -size.z;
             }
-            if(size.y() < 0){
-                pos.setY(pos.y() + size.y());
-                size.setY(-size.y());
+            if(size.y < 0){
+                pos.y += size.y;
+                size.y = -size.y;
             }
         }
 
         private Cube copy(){
-            return new Cube(pos.copy(), size.copy(), meta);
+            return new Cube(new Vector3f(pos), new Vector3f(size), meta);
         }
     }
 

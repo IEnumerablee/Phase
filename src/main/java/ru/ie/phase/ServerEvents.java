@@ -1,8 +1,8 @@
 package ru.ie.phase;
 
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * Адаптер жизненного цикла сервера.
@@ -13,7 +13,7 @@ import net.minecraftforge.fml.common.Mod;
  * чанк-хуки уже отработали, и гарантированно не оставляет ссылок на сущности
  * старого мира.</p>
  */
-@Mod.EventBusSubscriber(modid = Phase.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@EventBusSubscriber(modid = Phase.MODID)
 public final class ServerEvents {
 
     private ServerEvents() {

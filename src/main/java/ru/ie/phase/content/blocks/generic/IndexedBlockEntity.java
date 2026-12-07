@@ -1,6 +1,7 @@
 package ru.ie.phase.content.blocks.generic;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -42,17 +43,17 @@ public abstract class IndexedBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag nbt)
+    protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registries)
     {
-        super.saveAdditional(nbt);
+        super.saveAdditional(nbt, registries);
         if(id != null)
             nbt.putUUID("netid", id);
     }
 
     @Override
-    public void load(CompoundTag nbt)
+    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registries)
     {
-        super.load(nbt);
+        super.loadAdditional(nbt, registries);
 
         // Отсутствующий или битый netid не должен ронять загрузку:
         // сущность получит новый id в onLoad.

@@ -21,7 +21,7 @@ public abstract class AbstractNetBlock extends Block {
     }
 
     @Override
-    public void onRemove(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull BlockState state2, boolean p_60519_)
+    protected void onRemove(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull BlockState state2, boolean p_60519_)
     {
         if(!level.isClientSide() && state2.isAir()) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -42,7 +42,7 @@ public abstract class AbstractNetBlock extends Block {
     }
 
     @Override
-    public void neighborChanged(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos thisPos, @NotNull Block block, @NotNull BlockPos neighborPos, boolean p_60514_)
+    protected void neighborChanged(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos thisPos, @NotNull Block block, @NotNull BlockPos neighborPos, boolean p_60514_)
     {
         super.neighborChanged(state, level, thisPos, block, neighborPos, p_60514_);
 

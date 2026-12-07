@@ -1,6 +1,7 @@
 package ru.ie.phase.content.blocks.generic;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -50,7 +51,10 @@ public final class NetGraphRebuilder {
 
             // Чанк соседа может быть ещё не загружен. Не форсируем загрузку:
             // собственный onLoad соседа досоединит связь.
-            if (!level.hasChunkAt(neighborPos)) continue;
+            // 1.21.1: hasChunkAt(BlockPos) объявлен deprecated; используем
+            // hasChunk по координатам секции — та же проверка без warning.
+            if (!level.hasChunk(SectionPos.blockToSectionCoord(neighborPos.getX()),
+                    SectionPos.blockToSectionCoord(neighborPos.getZ()))) continue;
 
             BlockEntity neighborEntity = level.getBlockEntity(neighborPos);
             NetPort neighbor = resolvePort(neighborEntity, dir.invert());
