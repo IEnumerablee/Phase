@@ -66,6 +66,13 @@ public class CableBuilder<P> extends BlockBuilder<Cable, P> {
     // Datagen seam: the cable model is produced by a custom geometry loader.
     // The loader itself is client-only and lives in M4; the literal id here
     // keeps this registration/common class free of a client class reference.
+    //
+    // A cable block has six directional NeighborType properties, i.e. 3^6 =
+    // 729 block states. That is intentional: CableDynamicModel reads NORTH/
+    // SOUTH/... itself and builds the geometry, so the blockstate only needs a
+    // single default variant (the empty variant key) that matches every state.
+    // Do not expand this into one variant/multipart per state: it would add
+    // thousands of entries and still point at the same dynamic model.
     public CableBuilder<P> model(){
 
         blockstate((context, provider) ->{

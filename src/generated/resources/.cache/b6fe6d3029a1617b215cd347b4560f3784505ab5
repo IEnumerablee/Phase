@@ -1,0 +1,23 @@
+// 1.21.1	2026-12-07T07:46:21.718719389	Registrate Provider for phase [Registries, Data Maps, Recipes, Advancements, Loot Tables, Tags (blocks), Tags (enchantments), Tags (items), Tags (fluids), Tags (entity_types), generic_server_provider, Blockstates, Item models, Lang (en_us/en_ud), generic_client_provider]
+b40e01ff9807d89b9a4fbe8026eeb3d06a13f99f assets/phase/blockstates/consumer.json
+e540514fdb02bf3844e3f73e5319c66683d1bd50 assets/phase/blockstates/copper_cable.json
+e9bdb62564e710a06c0dc1ac0e0b96e8d4a8f608 assets/phase/blockstates/generator.json
+8846ec0313e0a32e328af339bf8b6b7b38690a01 assets/phase/blockstates/gold_cable.json
+56ba1b68b5642b5afdbfccef41bd253ed55a7bd9 assets/phase/blockstates/iron_cable.json
+63fa7d96a86a9b4c3a4448731c2828ae2c8b0dcc assets/phase/lang/en_ud.json
+225630e296c7bf03abb9fb171e2ecef461c85d12 assets/phase/lang/en_us.json
+5502391b37f17e9e7a170222769de39e5fb10e31 assets/phase/models/block/consumer.json
+d05ba293c4686e9d969425828c6faad7d6d8aa3f assets/phase/models/block/copper_cable_cable.json
+9a0f4e7b659a5cf916e353a0e24e58dbc998a236 assets/phase/models/block/generator.json
+66e60089aec55402c7543cface81af145a77b209 assets/phase/models/block/gold_cable_cable.json
+5c8afcb3b035e6139241c5bd351f8d05a243d395 assets/phase/models/block/iron_cable_cable.json
+4180ee26c2de951b9897d8807cc766b65fc6413c assets/phase/models/item/consumer.json
+11a9bbc92301fa1848199ba8fa01f917406b2e77 assets/phase/models/item/copper_cable.json
+a88032d66320d2dad0d52f440a85351f998c1138 assets/phase/models/item/generator.json
+ae61e9b1db8b87b92bd525b3910fc81d00620310 assets/phase/models/item/gold_cable.json
+4ec9d8013a5010bd4e27d0c4f9ea439c8672603a assets/phase/models/item/iron_cable.json
+4bc286c024de594724c2c55576041bc912f92987 data/phase/loot_table/blocks/consumer.json
+1f3c9297f96896f9904e3248ef1c6e9808b1c2c1 data/phase/loot_table/blocks/copper_cable.json
+ccfbfd87cb670fc1b4b4448a607e99a314e4d93f data/phase/loot_table/blocks/generator.json
+80c0521b6f05339c9c97a44b13a05d7eaf81da20 data/phase/loot_table/blocks/gold_cable.json
+cdd88dc78dce9e5b4686a25daf317f15b229dd8b data/phase/loot_table/blocks/iron_cable.json

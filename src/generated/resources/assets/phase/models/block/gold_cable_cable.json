@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/cube",
+  "loader": "phase:cableloader",
+  "textures": {
+    "base": "phase:block/cable/base",
+    "connector": "phase:block/cable/connector",
+    "end": "phase:block/cable/gold/end",
+    "particle": "phase:block/cable/gold/end",
+    "side": "phase:block/cable/gold/side"
+  }
+}
