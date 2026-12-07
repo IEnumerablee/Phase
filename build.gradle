@@ -156,10 +156,54 @@ tasks.register('unitTest') {
     dependsOn 'test'
 }
 
+def gameTestLog = file('run/logs/latest.log')
+def minimumGameTests = providers.gradleProperty('phase.gametest.min')
+        .map { it as int }
+        .orElse(1)
+
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        // Удаляем старый лог, чтобы guard не принял прошлый прогон за текущий.
+        project.delete(gameTestLog)
+    }
+}
+
+tasks.register('verifyGameTests') {
+    group = 'verification'
+    description = 'Fails when GameTest ran zero tests or reported failures.'
+    dependsOn 'runGameTestServer'
+    outputs.upToDateWhen { false }
+
+    doLast {
+        if (!gameTestLog.exists()) {
+            throw new GradleException("GameTest log not found: ${gameTestLog}. runGameTestServer did not produce a log.")
+        }
+
+        String logText = gameTestLog.getText('UTF-8')
+        def summary = logText =~ /All (\d+) required tests passed/
+        def failures = logText =~ /(\d+) required tests failed/
+
+        if (failures.find()) {
+            throw new GradleException("GameTest reported ${failures.group(1)} failed required tests. See ${gameTestLog}.")
+        }
+        if (!summary.find()) {
+            throw new GradleException("GameTest summary not found in ${gameTestLog}. Expected 'All N required tests passed'.")
+        }
+
+        int total = summary.group(1) as int
+        int minimum = Math.max(1, minimumGameTests.get() as int)
+        if (total < minimum) {
+            throw new GradleException("GameTest ran ${total} tests, expected at least ${minimum}. A green run with zero tests is not allowed. See ${gameTestLog}.")
+        }
+
+        logger.lifecycle("GameTest verified: ${total} required tests passed (minimum ${minimum}).")
+    }
+}
+
 tasks.register('scenarioTest') {
     group = 'verification'
-    description = 'Runs L3 GameTest scenarios on a single shard.'
-    dependsOn 'runGameTestServer'
+    description = 'Runs L3 GameTest scenarios on a single shard and verifies the result.'
+    dependsOn 'verifyGameTests'
 }
 
 tasks.register('testAll') {
@@ -167,3 +211,4 @@ tasks.register('testAll') {
     description = 'Runs unit tests and one GameTest shard.'
     dependsOn 'unitTest', 'scenarioTest'
 }
+

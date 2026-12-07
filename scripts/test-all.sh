@@ -15,4 +15,4 @@ fi
 echo "JAVA_HOME=$JAVA_HOME"
 
 ./gradlew test
-./gradlew runGameTestServer
+./gradlew scenarioTest
